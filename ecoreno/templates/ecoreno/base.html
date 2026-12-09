@@ -1,0 +1,27 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}EcoRéno{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'ecoreno/css/style.css' %}" />
+</head>
+<body>
+  <header>
+    <strong>EcoRéno</strong>
+    {% if user.is_authenticated %}
+      <div>
+        <span>{{ user.nom }}</span>
+        <form method="post" action="{% url 'ecoreno_web:logout' %}" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit">Déconnexion</button>
+        </form>
+      </div>
+    {% endif %}
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
