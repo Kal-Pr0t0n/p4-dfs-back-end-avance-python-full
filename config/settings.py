@@ -170,3 +170,7 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+LOGIN_URL = "ecoreno_web:login"
+LOGIN_REDIRECT_URL = "ecoreno_web:demande_list"
+LOGOUT_REDIRECT_URL = "ecoreno_web:login"
