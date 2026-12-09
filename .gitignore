@@ -1,0 +1,23 @@
+# Environnement virtuel Python
+.venv/
+
+# Base de données locale SQLite (Django)
+db.sqlite3
+
+# Variables d'environnement et secrets locaux
+.env
+
+# Fichiers bytecode compilés par Python
+__pycache__/
+
+# Rapports et données de couverture de tests (coverage)
+.coverage
+htmlcov/
+
+# Caches des outils d'analyse statique, de linting et de tests
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Tutoriel interne (exclu pour ne pas le livrer dans le dépôt final)
+TUTO_ECORENO_DJANGO.md
