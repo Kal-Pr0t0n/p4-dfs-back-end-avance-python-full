@@ -1,0 +1,26 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: Ruff Format (check)
+        entry: uv run ruff format --check .
+        language: system
+        pass_filenames: false
+
+      - id: ruff-check
+        name: Ruff Lint & Security
+        entry: uv run ruff check .
+        language: system
+        pass_filenames: false
+
+      - id: mypy
+        name: Mypy Strict Type Check
+        entry: uv run mypy ecoreno config
+        language: system
+        pass_filenames: false
+
+      - id: django-check
+        name: Django System Check
+        entry: uv run python manage.py check
+        language: system
+        pass_filenames: false
