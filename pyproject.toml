@@ -16,15 +16,8 @@ dependencies = [
     "whitenoise>=6.12.0",
 ]
 
-[project.scripts]
-004 = "_004:main"
-
-[tool.uv.build-backend]
-module-name = "_004"
-
-[build-system]
-requires = ["uv_build>=0.13.7,<0.14.0"]
-build-backend = "uv_build"
+[tool.uv]
+package = false
 
 [dependency-groups]
 dev = [
@@ -86,7 +79,7 @@ python_files = ["test_*.py", "*_test.py"]
 addopts = "--strict-markers --tb=short"
 
 [tool.coverage.run]
-source = ["accounts", "renovations"]
+source = ["ecoreno"]
 omit = ["*/migrations/*", "*/tests/*", "manage.py", "config/wsgi.py", "config/asgi.py"]
 
 [tool.coverage.report]
