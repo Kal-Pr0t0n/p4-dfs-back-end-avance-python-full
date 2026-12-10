@@ -1,0 +1,14 @@
+{% extends "ecoreno/base.html" %}
+{% block title %}{{ demande.reference }} — EcoRéno{% endblock %}
+{% block content %}
+  <h1>Demande {{ demande.reference }}</h1>
+  <dl>
+    <dt>Client</dt><dd>{{ demande.client.nom }} ({{ demande.client.adresse_logement }})</dd>
+    <dt>Type</dt><dd>{{ demande.get_type_renovation_display }}</dd>
+    <dt>Statut</dt><dd>{{ demande.get_statut_display }}</dd>
+    <dt>Responsable</dt><dd>{{ demande.employe.nom }}</dd>
+    <dt>Montant estimé</dt><dd>{% if demande.montant_estime %}{{ demande.montant_estime }} €{% else %}Non renseigné{% endif %}</dd>
+    <dt>Description</dt><dd>{{ demande.description }}</dd>
+  </dl>
+  <p><a href="{% url 'ecoreno_web:demande_list' %}">Retour à la liste</a></p>
+{% endblock %}

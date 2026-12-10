@@ -4,6 +4,7 @@ import uuid
 from typing import Any
 
 import pytest
+from django.test import Client as DjangoTestClient
 from rest_framework.test import APIClient
 
 from ecoreno.exceptions import BusinessRuleError, ResourceNotFoundError
@@ -161,3 +162,66 @@ def test_api_get_demande_detail_returns_200_or_404() -> None:
     not_found_resp = api_client.get(f"/api/demandes/{uuid.uuid4()}")
     assert not_found_resp.status_code == 404
     assert not_found_resp.data["code"] == "NOT_FOUND"
+
+
+@pytest.mark.django_db
+def test_web_demande_list_displays_and_filters_demandes() -> None:
+    employe = User.objects.create_user(
+        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+    )
+    client_obj = Client.objects.create(
+        email="alice@ecoreno.fr",
+        nom="Alice Martin",
+        telephone="0601020304",
+        adresse_logement="12 rue des Lilas, 45000 Orléans",
+    )
+    d1 = create_demande(
+        client=client_obj,
+        employe=employe,
+        description="Isolation combles.",
+        type_renovation=TypeRenovation.ISOLATION,
+    )
+    d2 = create_demande(
+        client=client_obj,
+        employe=employe,
+        description="Chauffage PAC.",
+        type_renovation=TypeRenovation.CHAUFFAGE,
+    )
+    web_client = DjangoTestClient()
+    web_client.force_login(employe)
+
+    response = web_client.get("/demandes/?type=ISOLATION")
+    body = response.content.decode("utf-8")
+
+    assert response.status_code == 200
+    assert d1.reference in body
+    assert d2.reference not in body
+
+
+@pytest.mark.django_db
+def test_web_demande_detail_displays_info_or_404() -> None:
+    employe = User.objects.create_user(
+        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+    )
+    client_obj = Client.objects.create(
+        email="alice@ecoreno.fr",
+        nom="Alice Martin",
+        telephone="0601020304",
+        adresse_logement="12 rue des Lilas, 45000 Orléans",
+    )
+    demande = create_demande(
+        client=client_obj,
+        employe=employe,
+        description="Remplacement VMC double flux.",
+        type_renovation=TypeRenovation.VENTILATION,
+    )
+    web_client = DjangoTestClient()
+    web_client.force_login(employe)
+
+    ok_resp = web_client.get(f"/demandes/{demande.id}/")
+    assert ok_resp.status_code == 200
+    assert demande.reference in ok_resp.content.decode("utf-8")
+    assert "Remplacement VMC double flux." in ok_resp.content.decode("utf-8")
+
+    not_found_resp = web_client.get(f"/demandes/{uuid.uuid4()}/")
+    assert not_found_resp.status_code == 404
