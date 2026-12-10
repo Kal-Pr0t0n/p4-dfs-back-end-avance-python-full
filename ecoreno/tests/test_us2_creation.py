@@ -3,10 +3,12 @@
 from decimal import Decimal
 
 import pytest
+from django.core.management import call_command
+from django.test import Client as DjangoTestClient
 from rest_framework.test import APIClient
 
 from ecoreno.exceptions import BusinessRuleError
-from ecoreno.models import Client, StatutDemande, TypeRenovation, User
+from ecoreno.models import Client, Demande, StatutDemande, TypeRenovation, User
 from ecoreno.services import create_demande
 
 
@@ -125,3 +127,51 @@ def test_api_create_demande_returns_201_with_authentificated_employe() -> None:
     assert response.data["type"] == TypeRenovation.MENUISERIES
     assert response.data["clientId"] == str(client.id)
     assert response.data["employeId"] == str(employe.id)
+
+
+@pytest.mark.django_db
+def test_web_create_demande_creates_record_and_redirects() -> None:
+    employe = User.objects.create_user(
+        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+    )
+    client_obj = Client.objects.create(
+        nom="Jean Dupont",
+        email="jean.dupont@example.com",
+        adresse_logement="12 rue des Lilas, 45000 Orléans",
+    )
+    web_client = DjangoTestClient()
+    web_client.force_login(employe)
+
+    web_client = DjangoTestClient()
+    web_client.force_login(employe)
+
+    response = web_client.post(
+        "/demandes/nouvelle/",
+        {
+            "client": str(client_obj.id),
+            "type_renovation": TypeRenovation.ISOLATION,
+            "description": "Isolation murs par l'extérieur.",
+        },
+    )
+
+    assert response.status_code == 302
+    assert response["Location"] == "/demandes/"
+    assert Demande.objects.filter(client=client_obj, employe=employe).count() == 1
+
+
+@pytest.mark.django_db
+def test_seed_demo_command_is_idempotent() -> None:
+    call_command("seed_demo")
+    users_count = User.objects.count()
+    clients_count = Client.objects.count()
+    demandes_count = Demande.objects.count()
+
+    # Relancer une 2e fois ne doit créer aucun doublon
+    call_command("seed_demo")
+
+    assert users_count >= 3
+    assert clients_count >= 3
+    assert demandes_count >= 5
+    assert User.objects.count() == users_count
+    assert Client.objects.count() == clients_count
+    assert Demande.objects.count() == demandes_count
