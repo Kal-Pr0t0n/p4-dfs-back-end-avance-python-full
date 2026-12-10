@@ -1,13 +1,15 @@
 """Vues Web (DJANGO Templates) pour EcoRéno."""
 
+import uuid
+
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 
-from ecoreno.exceptions import BusinessRuleError
-from ecoreno.models import User
-from ecoreno.services import create_demande
+from ecoreno.exceptions import BusinessRuleError, ResourceNotFoundError
+from ecoreno.models import StatutDemande, TypeRenovation, User
+from ecoreno.services import create_demande, get_demande_by_id, list_demandes
 from ecoreno.web.forms import DemandeCreateForm
 
 
@@ -33,9 +35,36 @@ def logout_view(request: HttpRequest) -> HttpResponse:
 
 
 @login_required
-def demande_list_placeholder_view(request: HttpRequest) -> HttpResponse:
-    """Page temporaire de liste des demandes (remplcacé en Trance 3)."""
-    return render(request, "ecoreno/demande_list_placeholder.html")
+def demande_list_view(request: HttpRequest) -> HttpResponse:
+    """Liste et filtre les demandes en fonction du statut et du type."""
+    statut = request.GET.get("statut") or None
+    type_renovation = request.GET.get("type") or None
+    error: str | None = None
+    try:
+        demandes = list_demandes(statut=statut, type_renovation=type_renovation)
+    except BusinessRuleError as exc:
+        error = str(exc)
+        demandes = list_demandes()
+
+    context = {
+        "demandes": demandes,
+        "statuts": StatutDemande.choices,
+        "types": TypeRenovation.choices,
+        "selected_statut": statut or "",
+        "selected_type": type_renovation or "",
+        "error": error,
+    }
+    return render(request, "ecoreno/demande_list.html", context)
+
+
+@login_required
+def demande_detail_view(request: HttpRequest, demande_id: uuid.UUID) -> HttpResponse:
+    try:
+        demande = get_demande_by_id(demande_id)
+    except ResourceNotFoundError as exc:
+        raise Http404(str(exc)) from exc
+
+    return render(request, "ecoreno/demande_detail.html", {"demande": demande})
 
 
 @login_required

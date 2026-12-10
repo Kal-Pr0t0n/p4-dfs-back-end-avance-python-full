@@ -1,7 +1,9 @@
 """Vue API REST (DRF) pour EcoRéno."""
 
+import uuid
+
 from django.contrib.auth import authenticate
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import AllowAny
@@ -19,7 +21,7 @@ from ecoreno.api.serializers import (
 )
 from ecoreno.exceptions import ResourceNotFoundError
 from ecoreno.models import Client, User
-from ecoreno.services import create_demande
+from ecoreno.services import create_demande, get_demande_by_id, list_demandes
 
 
 class LoginAPIView(APIView):
@@ -94,3 +96,29 @@ class DemandeListCreateAPIView(APIView):
             montant_estime=serializer.validated_data.get("montantEstime"),
         )
         return Response(DemandeSerializer(demande).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(name="statut", type=str, required=False),
+            OpenApiParameter(name="type", type=str, required=False),
+        ],
+        responses={200: DemandeSerializer(many=True)},
+        summary="Lister et filtrer les demandes de rénovation",
+    )
+    def get(self, request: Request) -> Response:
+        statut = request.query_params.get("statut") or None
+        type_renovation = request.query_params.get("type") or None
+        demandes = list_demandes(statut=statut, type_renovation=type_renovation)
+        return Response(DemandeSerializer(demandes, many=True).data, status=status.HTTP_200_OK)
+
+
+class DemandeDetailAPIView(APIView):
+    """Consultation et Mise à jour d'une demande."""
+
+    @extend_schema(
+        responses={200: DemandeSerializer},
+        summary="Consulter le détail d'une demande",
+    )
+    def get(self, request: Request, demande_id: uuid.UUID) -> Response:
+        demande = get_demande_by_id(demande_id=demande_id)
+        return Response(DemandeSerializer(demande).data, status=status.HTTP_200_OK)

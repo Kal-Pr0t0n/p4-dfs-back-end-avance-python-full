@@ -1,0 +1,57 @@
+{% extends "ecoreno/base.html" %}
+{% block title %}Liste des demandes — EcoRéno{% endblock %}
+{% block content %}
+  <h1>Demandes de rénovation</h1>
+  <p><a href="{% url 'ecoreno_web:demande_create' %}">+ Nouvelle demande</a></p>
+
+  {% if error %}<p>{{ error }}</p>{% endif %}
+
+  <form method="get" action="{% url 'ecoreno_web:demande_list' %}">
+    <label for="filter_statut">Statut</label>
+    <select id="filter_statut" name="statut">
+      <option value="">Tous</option>
+      {% for val, label in statuts %}
+        <option value="{{ val }}" {% if selected_statut == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+
+    <label for="filter_type">Type</label>
+    <select id="filter_type" name="type">
+      <option value="">Tous</option>
+      {% for val, label in types %}
+        <option value="{{ val }}" {% if selected_type == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+
+    <button type="submit">Filtrer</button>
+  </form>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Référence</th>
+          <th>Client</th>
+          <th>Type</th>
+          <th>Statut</th>
+          <th>Responsable</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in demandes %}
+          <tr>
+            <td>{{ d.reference }}</td>
+            <td>{{ d.client.nom }}</td>
+            <td>{{ d.get_type_renovation_display }}</td>
+            <td>{{ d.get_statut_display }}</td>
+            <td>{{ d.employe.nom }}</td>
+            <td><a href="{% url 'ecoreno_web:demande_detail' d.id %}">Voir</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6">Aucune demande trouvée.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
