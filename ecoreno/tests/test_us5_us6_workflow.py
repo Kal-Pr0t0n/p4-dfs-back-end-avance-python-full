@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 import pytest
+from django.test import Client as DjangoTestClient
 from rest_framework.test import APIClient
 
 from ecoreno.exceptions import InvalidTransitionError, PermissionDeniedError
@@ -214,3 +215,78 @@ def test_api_put_demande_admin_can_reassign_employe() -> None:
     )
     assert resp.status_code == 200
     assert resp.data["employeId"] == str(bob.id)
+
+
+@pytest.mark.django_db
+def test_web_demande_detail_post_updates_status_for_owner_and_returns_403_for_other() -> None:
+    alice = User.objects.create_user(
+        email="alice@ecoreno.fr", nom="Alice Martin", password="SuperPassword2026!"
+    )
+    bob = User.objects.create_user(
+        email="bob@ecoreno.fr", nom="Bob Durand", password="SuperPassword2026!"
+    )
+    client_obj = Client.objects.create(
+        nom="Jean Dupont", email="jean@example.com", adresse_logement="12 rue des Lilas"
+    )
+    demande = create_demande(
+        client=client_obj,
+        employe=alice,
+        description="Isolation combles.",
+        type_renovation=TypeRenovation.ISOLATION,
+    )
+    # Bob tente un POST direct -> 403 serveur (RG4)
+    bob_client = DjangoTestClient()
+    bob_client.force_login(bob)
+    forbidden = bob_client.post(
+        f"/demandes/{demande.id}/",
+        {"statut": StatutDemande.EN_QUALIFICATION, "description": "Hack"},
+    )
+    assert forbidden.status_code == 403
+
+    # Alice (responsable) met à jour -> 302 + statut EN_QUALIFICATION + barème RG2
+    alice_client = DjangoTestClient()
+    alice_client.force_login(alice)
+    ok = alice_client.post(
+        f"/demandes/{demande.id}/",
+        {"statut": StatutDemande.EN_QUALIFICATION, "description": "Isolation combles 80m2"},
+    )
+    assert ok.status_code == 302
+    demande.refresh_from_db()
+    assert demande.statut == StatutDemande.EN_QUALIFICATION
+    assert demande.montant_estime == BAREME_ESTIMATION[TypeRenovation.ISOLATION]
+
+
+@pytest.mark.django_db
+def test_web_demande_detail_post_allows_admin_reassignment() -> None:
+    alice = User.objects.create_user(
+        email="alice@ecoreno.fr", nom="Alice Martin", password="SuperPassword2026!"
+    )
+    bob = User.objects.create_user(
+        email="bob@ecoreno.fr", nom="Bob Durand", password="SuperPassword2026!"
+    )
+    admin = User.objects.create_superuser(
+        email="admin@ecoreno.fr", nom="Lead Dev", password="AdminPassword2026!"
+    )
+    client_obj = Client.objects.create(
+        nom="Jean Dupont", email="jean@example.com", adresse_logement="12 rue des Lilas"
+    )
+    demande = create_demande(
+        client=client_obj,
+        employe=alice,
+        description="VMC.",
+        type_renovation=TypeRenovation.VENTILATION,
+    )
+
+    admin_client = DjangoTestClient()
+    admin_client.force_login(admin)
+    resp = admin_client.post(
+        f"/demandes/{demande.id}/",
+        {
+            "statut": demande.statut,
+            "description": demande.description,
+            "employe": str(bob.id),
+        },
+    )
+    assert resp.status_code == 302
+    demande.refresh_from_db()
+    assert demande.employe == bob
