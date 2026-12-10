@@ -10,7 +10,16 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from ecoreno.api.serializers import LoginRequestSerializer, LoginResponseSerializer
+from ecoreno.api.serializers import (
+    ClientSerializer,
+    DemandeCreateSerializer,
+    DemandeSerializer,
+    LoginRequestSerializer,
+    LoginResponseSerializer,
+)
+from ecoreno.exceptions import ResourceNotFoundError
+from ecoreno.models import Client, User
+from ecoreno.services import create_demande
 
 
 class LoginAPIView(APIView):
@@ -38,3 +47,50 @@ class LoginAPIView(APIView):
             {"token": str(refresh.access_token)},
             status=status.HTTP_200_OK,
         )
+
+
+class ClientListCreateAPIView(APIView):
+    """Liste et Cré les clients EcoRéno."""
+
+    @extend_schema(responses={200: ClientSerializer(many=True)}, summary="Lister les clients")
+    def get(self, request: Request) -> Response:
+        clients = Client.objects.all()
+        serializer = ClientSerializer(clients, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @extend_schema(
+        request=ClientSerializer,
+        responses={201: ClientSerializer},
+        summary="Créer un client",
+    )
+    def post(self, request: Request) -> Response:
+        serializer = ClientSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class DemandeListCreateAPIView(APIView):
+    """Création et Listing des demandes de rénovation."""
+
+    @extend_schema(
+        request=DemandeCreateSerializer,
+        responses={201: DemandeSerializer},
+        summary="Créer une demande de rénovation",
+    )
+    def post(self, request: Request) -> Response:
+        serializer = DemandeCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        client = Client.objects.filter(id=serializer.validated_data["clientId"]).first()
+        if client is None:
+            raise ResourceNotFoundError("Client introuvable.")
+
+        assert isinstance(request.user, User)
+        demande = create_demande(
+            client=client,
+            employe=request.user,
+            description=serializer.validated_data["description"],
+            type_renovation=serializer.validated_data["type"],
+            montant_estime=serializer.validated_data.get("montantEstime"),
+        )
+        return Response(DemandeSerializer(demande).data, status=status.HTTP_201_CREATED)
