@@ -6,9 +6,10 @@ import uuid
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import QuerySet
 from django.utils.timezone import now
 
-from ecoreno.exceptions import BusinessRuleError
+from ecoreno.exceptions import BusinessRuleError, ResourceNotFoundError
 from ecoreno.models import Client, Demande, StatutDemande, TypeRenovation, User
 
 
@@ -45,3 +46,29 @@ def create_demande(
         statut=StatutDemande.RECUE,
         montant_estime=montant_estime,
     )
+
+
+def list_demandes(
+    *,
+    statut: str | None = None,
+    type_renovation: str | None = None,
+) -> QuerySet[Demande]:
+    """Liste les demandes select_related (anti-N+1). et filtre optionnel"""
+    qs = Demande.objects.select_related("client", "employe")
+    if statut:
+        if statut not in StatutDemande.values:
+            raise BusinessRuleError(f"Statut invalide : {statut}")
+        qs = qs.filter(statut=statut)
+    if type_renovation:
+        if type_renovation not in TypeRenovation.values:
+            raise BusinessRuleError(f"Type de rénovation invalide : {type_renovation}")
+        qs = qs.filter(type_renovation=type_renovation)
+    return qs
+
+
+def get_demande_by_id(demande_id: uuid.UUID) -> Demande:
+    """Récupère le détail d'une demande à partir d'un id communiqué."""
+    demande = Demande.objects.select_related("client", "employe").filter(id=demande_id).first()
+    if demande is None:
+        raise ResourceNotFoundError("Demande introuvable.")
+    return demande
