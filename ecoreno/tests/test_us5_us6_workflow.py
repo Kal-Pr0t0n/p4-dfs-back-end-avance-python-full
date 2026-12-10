@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 import pytest
+from rest_framework.test import APIClient
 
 from ecoreno.exceptions import InvalidTransitionError, PermissionDeniedError
 from ecoreno.models import Client, StatutDemande, TypeRenovation, User
@@ -112,3 +113,104 @@ def test_rg4_and_us6_access_control_and_admin_reassignment() -> None:
     # US6 : Admin peut réassigner à Bob
     demande = update_demande(user=admin, demande=demande, nouvel_employe=bob)
     assert demande.employe == bob
+
+
+@pytest.mark.django_db
+def test_api_put_demande_allows_owner_and_blocks_other_employe_with_403() -> None:
+    alice = User.objects.create_user(
+        email="alice@ecoreno.fr", nom="Alice Martin", password="SuperPassword2026!"
+    )
+    bob = User.objects.create_user(
+        email="bob@ecoreno.fr", nom="Bob Durand", password="SuperPassword2026!"
+    )
+    client = Client.objects.create(
+        nom="Jean Dupont", email="jean@example.com", adresse_logement="12 rue des Lilas"
+    )
+    demande = create_demande(
+        client=client,
+        employe=alice,
+        description="Isolation combles.",
+        type_renovation=TypeRenovation.ISOLATION,
+    )
+
+    api_client = APIClient()
+
+    # RG4 : Bob -> 403 FORBIDDEN
+    api_client.force_authenticate(user=bob)
+    forbidden_resp = api_client.put(
+        f"/api/demandes/{demande.id}",
+        {"statut": StatutDemande.EN_QUALIFICATION},
+        format="json",
+    )
+    assert forbidden_resp.status_code == 403
+    assert forbidden_resp.data["code"] == "FORBIDDEN"
+
+    # US5 : Alice (responsable) -> 200 OK + barème RG2 appliqué
+    api_client.force_authenticate(user=alice)
+    ok_resp = api_client.put(
+        f"/api/demandes/{demande.id}",
+        {"statut": StatutDemande.EN_QUALIFICATION},
+        format="json",
+    )
+
+    assert ok_resp.status_code == 200
+    assert ok_resp.data["statut"] == StatutDemande.EN_QUALIFICATION
+    assert Decimal(ok_resp.data["montantEstime"]) == BAREME_ESTIMATION[TypeRenovation.ISOLATION]
+
+
+@pytest.mark.django_db
+def test_api_put_demande_invalid_transition_returns_400() -> None:
+    alice = User.objects.create_user(
+        email="alice@ecoreno.fr", nom="Alice Martin", password="SuperPassword2026!"
+    )
+    client = Client.objects.create(
+        nom="Jean Dupont", email="jean@example.com", adresse_logement="12 rue des Lilas"
+    )
+    demande = create_demande(
+        client=client,
+        employe=alice,
+        description="Isolation combles.",
+        type_renovation=TypeRenovation.ISOLATION,
+    )
+    api_client = APIClient()
+    api_client.force_authenticate(user=alice)
+
+    resp = api_client.put(
+        f"/api/demandes/{demande.id}",
+        {"statut": StatutDemande.TERMINEE},
+        format="json",
+    )
+    assert resp.status_code == 400
+    assert resp.data["code"] == "INVALID_TRANSITION"
+
+
+@pytest.mark.django_db
+def test_api_put_demande_admin_can_reassign_employe() -> None:
+    alice = User.objects.create_user(
+        email="alice@ecoreno.fr", nom="Alice Martin", password="SuperPassword2026!"
+    )
+    bob = User.objects.create_user(
+        email="bob@ecoreno.fr", nom="Bob Durand", password="SuperPassword2026!"
+    )
+    admin = User.objects.create_superuser(
+        email="admin@ecoreno.fr", nom="Lead Dev", password="AdminPassword2026!"
+    )
+    client = Client.objects.create(
+        nom="Jean Dupont", email="jean@example.com", adresse_logement="12 rue des Lilas"
+    )
+    demande = create_demande(
+        client=client,
+        employe=alice,
+        description="VMC.",
+        type_renovation=TypeRenovation.VENTILATION,
+    )
+    api_client = APIClient()
+    api_client.force_authenticate(user=admin)
+
+    resp = api_client.put(
+        f"/api/demandes/{demande.id}",
+        {"employeId": str(bob.id)},
+        format="json",
+    )
+    assert resp.status_code == 200
+    assert resp.data["employeId"] == str(bob.id)

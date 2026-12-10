@@ -4,7 +4,7 @@ from typing import Any
 
 from rest_framework import serializers
 
-from ecoreno.models import Client, Demande, TypeRenovation
+from ecoreno.models import Client, Demande, StatutDemande, TypeRenovation
 
 
 class LoginRequestSerializer(serializers.Serializer[dict[str, str]]):
@@ -79,3 +79,18 @@ class DemandeSerializer(serializers.ModelSerializer[Demande]):
             "employeId",
             "employeNom",
         ]
+
+
+class DemandeUpdateSerializer(serializers.Serializer[dict[str, Any]]):
+    """Corps attendu par PUT /api/demandes/{id}."""
+
+    description = serializers.CharField(required=False)
+    type = serializers.ChoiceField(choices=TypeRenovation.choices, required=False)
+    statut = serializers.ChoiceField(choices=StatutDemande.choices, required=False)
+    montantEstime = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        required=False,
+        allow_null=True,
+    )
+    employeId = serializers.UUIDField(required=False)
