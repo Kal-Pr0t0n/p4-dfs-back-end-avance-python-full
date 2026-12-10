@@ -1,15 +1,27 @@
 """Vues Web (DJANGO Templates) pour EcoRéno."""
 
 import uuid
+from decimal import Decimal, InvalidOperation
 
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import (
+    Http404,
+    HttpRequest,
+    HttpResponse,
+    HttpResponseForbidden,
+)
 from django.shortcuts import redirect, render
 
-from ecoreno.exceptions import BusinessRuleError, ResourceNotFoundError
+from ecoreno.exceptions import BusinessRuleError, PermissionDeniedError, ResourceNotFoundError
 from ecoreno.models import StatutDemande, TypeRenovation, User
-from ecoreno.services import create_demande, get_demande_by_id, list_demandes
+from ecoreno.services import (
+    create_demande,
+    get_allowed_next_statuts,
+    get_demande_by_id,
+    list_demandes,
+    update_demande,
+)
 from ecoreno.web.forms import DemandeCreateForm
 
 
@@ -59,12 +71,59 @@ def demande_list_view(request: HttpRequest) -> HttpResponse:
 
 @login_required
 def demande_detail_view(request: HttpRequest, demande_id: uuid.UUID) -> HttpResponse:
+    """Affiche et met à jour une demande (US4, US5, US6, RG2-RG4)."""
     try:
         demande = get_demande_by_id(demande_id)
     except ResourceNotFoundError as exc:
         raise Http404(str(exc)) from exc
 
-    return render(request, "ecoreno/demande_detail.html", {"demande": demande})
+    assert isinstance(request.user, User)
+    can_edit = request.user.is_admin or demande.employe_id == request.user.id
+    error: str | None = None
+
+    if request.method == "POST":
+        montant_raw = request.POST.get("montant_estime", "").strip()
+        montant_val: Decimal | None = None
+        if montant_raw:
+            try:
+                montant_val = Decimal(montant_raw)
+            except InvalidOperation:
+                error = "Montant estimé invalide."
+
+        nouvel_employe: User | None = None
+        employe_id_raw = request.POST.get("employe", "").strip()
+        if employe_id_raw:
+            nouvel_employe = User.objects.filter(id=employe_id_raw).first()
+
+        if error is None:
+            try:
+                update_demande(
+                    user=request.user,
+                    demande=demande,
+                    description=request.POST.get("description"),
+                    nouveau_statut=request.POST.get("statut"),
+                    montant_estime=montant_val,
+                    nouvel_employe=nouvel_employe,
+                )
+            except PermissionDeniedError as exc:
+                return HttpResponseForbidden(str(exc))
+            except BusinessRuleError as exc:
+                error = str(exc)
+            else:
+                return redirect("ecoreno_web:demande_detail", demande_id=demande.id)
+
+    allowed_codes = [demande.statut, *get_allowed_next_statuts(demande.statut)]
+    statut_choices = [
+        (code, label) for code, label in StatutDemande.choices if code in allowed_codes
+    ]
+    context = {
+        "demande": demande,
+        "can_edit": can_edit,
+        "statut_choices": statut_choices,
+        "employes": User.objects.all().order_by("nom") if request.user.is_admin else [],
+        "error": error,
+    }
+    return render(request, "ecoreno/demande_detail.html", context)
 
 
 @login_required

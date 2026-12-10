@@ -10,5 +10,41 @@
     <dt>Montant estimé</dt><dd>{% if demande.montant_estime %}{{ demande.montant_estime }} €{% else %}Non renseigné{% endif %}</dd>
     <dt>Description</dt><dd>{{ demande.description }}</dd>
   </dl>
+  {% if can_edit %}
+    <h2>Mettre à jour la demande</h2>
+    {% if error %}<p>{{ error }}</p>{% endif %}
+    <form method="post" action="{% url 'ecoreno_web:demande_detail' demande.id %}">
+      {% csrf_token %}
+      <div>
+        <label for="id_statut">Statut</label>
+        <select id="id_statut" name="statut">
+          {% for code, label in statut_choices %}
+            <option value="{{ code }}" {% if demande.statut == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="id_montant_estime">Montant estimé (€)</label>
+        <input id="id_montant_estime" type="number" step="0.01" min="0" name="montant_estime" value="{{ demande.montant_estime|default_if_none:'' }}" />
+      </div>
+      <div>
+        <label for="id_description">Description</label>
+        <textarea id="id_description" name="description" rows="4" required>{{ demande.description }}</textarea>
+      </div>
+      {% if user.is_admin %}
+        <div>
+          <label for="id_employe">Responsable (Admin)</label>
+          <select id="id_employe" name="employe">
+            {% for emp in employes %}
+              <option value="{{ emp.id }}" {% if demande.employe_id == emp.id %}selected{% endif %}>{{ emp.nom }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      {% endif %}
+      <button type="submit">Enregistrer les modifications</button>
+    </form>
+  {% else %}
+    <p>Lecture seule : seul le responsable de la demande ou un administrateur peut la modifier.</p>
+  {% endif %}
   <p><a href="{% url 'ecoreno_web:demande_list' %}">Retour à la liste</a></p>
 {% endblock %}

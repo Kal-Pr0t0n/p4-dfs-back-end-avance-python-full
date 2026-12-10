@@ -16,12 +16,13 @@ from ecoreno.api.serializers import (
     ClientSerializer,
     DemandeCreateSerializer,
     DemandeSerializer,
+    DemandeUpdateSerializer,
     LoginRequestSerializer,
     LoginResponseSerializer,
 )
 from ecoreno.exceptions import ResourceNotFoundError
 from ecoreno.models import Client, User
-from ecoreno.services import create_demande, get_demande_by_id, list_demandes
+from ecoreno.services import create_demande, get_demande_by_id, list_demandes, update_demande
 
 
 class LoginAPIView(APIView):
@@ -122,3 +123,31 @@ class DemandeDetailAPIView(APIView):
     def get(self, request: Request, demande_id: uuid.UUID) -> Response:
         demande = get_demande_by_id(demande_id=demande_id)
         return Response(DemandeSerializer(demande).data, status=status.HTTP_200_OK)
+
+    @extend_schema(
+        request=DemandeUpdateSerializer,
+        responses={200: DemandeSerializer},
+        summary="Mettre à jour une demande (workflow RG2-RG4, réassignation US6)",
+    )
+    def put(self, request: Request, demande_id: uuid.UUID) -> Response:
+        demande = get_demande_by_id(demande_id)
+        serializer = DemandeUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        nouvel_employe: User | None = None
+        if "employeId" in serializer.validated_data:
+            nouvel_employe = User.objects.filter(id=serializer.validated_data["employeId"]).first()
+            if nouvel_employe is None:
+                raise ResourceNotFoundError("Employé introuvable.")
+
+        assert isinstance(request.user, User)
+        updated = update_demande(
+            user=request.user,
+            demande=demande,
+            description=serializer.validated_data.get("description"),
+            type_renovation=serializer.validated_data.get("type"),
+            nouveau_statut=serializer.validated_data.get("statut"),
+            montant_estime=serializer.validated_data.get("montantEstime"),
+            nouvel_employe=nouvel_employe,
+        )
+        return Response(DemandeSerializer(updated).data, status=status.HTTP_200_OK)
