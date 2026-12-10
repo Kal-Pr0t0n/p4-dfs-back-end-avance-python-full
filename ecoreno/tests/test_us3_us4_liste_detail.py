@@ -4,6 +4,7 @@ import uuid
 from typing import Any
 
 import pytest
+from rest_framework.test import APIClient
 
 from ecoreno.exceptions import BusinessRuleError, ResourceNotFoundError
 from ecoreno.models import Client, Demande, StatutDemande, TypeRenovation, User
@@ -80,3 +81,83 @@ def test_get_demande_by_id_returns_demande_or_raises_not_found() -> None:
 
     with pytest.raises(ResourceNotFoundError):
         get_demande_by_id(uuid.uuid4())
+
+
+@pytest.mark.django_db
+def test_api_list_demandes_supports_statut_and_type_filters() -> None:
+    employe = User.objects.create_user(
+        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+    )
+    client = Client.objects.create(
+        email="alice@ecoreno.fr",
+        nom="Alice Martin",
+        telephone="0601020304",
+        adresse_logement="12 rue des Lilas, 45000 Orléans",
+    )
+    create_demande(
+        client=client,
+        employe=employe,
+        description="Isolation combles.",
+        type_renovation=TypeRenovation.ISOLATION,
+    )
+    create_demande(
+        client=client,
+        employe=employe,
+        description="Chauffage PAC.",
+        type_renovation=TypeRenovation.CHAUFFAGE,
+    )
+
+    api_client = APIClient()
+    api_client.force_authenticate(user=employe)
+
+    response = api_client.get("/api/demandes?statut=RECUE&type=ISOLATION")
+
+    assert response.status_code == 200
+    assert len(response.data) == 1
+    assert response.data[0]["type"] == TypeRenovation.ISOLATION
+    assert response.data[0]["clientNom"] == "Alice Martin"
+
+
+@pytest.mark.django_db
+def test_api_list_demandes_invalid_filter_returns_400_dat_format() -> None:
+    employe = User.objects.create_user(
+        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+    )
+    api_client = APIClient()
+    api_client.force_authenticate(user=employe)
+
+    response = api_client.get("/api/demandes?statut=INVALIDE")
+
+    assert response.status_code == 400
+    assert response.data["code"] == "BUSINESS_RULE_VIOLATION"
+    assert "message" in response.data
+
+
+@pytest.mark.django_db
+def test_api_get_demande_detail_returns_200_or_404() -> None:
+    employe = User.objects.create_user(
+        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+    )
+    client = Client.objects.create(
+        email="alice@ecoreno.fr",
+        nom="Alice Martin",
+        telephone="0601020304",
+        adresse_logement="12 rue des Lilas, 45000 Orléans",
+    )
+    demande = create_demande(
+        client=client,
+        employe=employe,
+        description="Menuiseries salon.",
+        type_renovation=TypeRenovation.MENUISERIES,
+    )
+
+    api_client = APIClient()
+    api_client.force_authenticate(user=employe)
+
+    ok_resp = api_client.get(f"/api/demandes/{demande.id}")
+    assert ok_resp.status_code == 200
+    assert ok_resp.data["id"] == str(demande.id)
+
+    not_found_resp = api_client.get(f"/api/demandes/{uuid.uuid4()}")
+    assert not_found_resp.status_code == 404
+    assert not_found_resp.data["code"] == "NOT_FOUND"
