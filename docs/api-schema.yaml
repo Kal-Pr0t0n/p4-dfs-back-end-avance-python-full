@@ -1,0 +1,381 @@
+openapi: 3.0.3
+info:
+  title: EcoRéno API
+  version: 0.1.0
+  description: API interne de suivi des demandes de rénovation énergétique EcoRéno.
+paths:
+  /api/auth/login:
+    post:
+      operationId: auth_login_create
+      description: Authentifie un employé et retourne un Jeton JWT.
+      summary: Connexion employé (JWT)
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+          description: ''
+  /api/clients:
+    get:
+      operationId: clients_list
+      description: Liste et Cré les clients EcoRéno.
+      summary: Lister les clients
+      tags:
+      - clients
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Client'
+          description: ''
+    post:
+      operationId: clients_create
+      description: Liste et Cré les clients EcoRéno.
+      summary: Créer un client
+      tags:
+      - clients
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Client'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Client'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Client'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+          description: ''
+  /api/demandes:
+    get:
+      operationId: demandes_list
+      description: Création et Listing des demandes de rénovation.
+      summary: Lister et filtrer les demandes de rénovation
+      parameters:
+      - in: query
+        name: statut
+        schema:
+          type: string
+      - in: query
+        name: type
+        schema:
+          type: string
+      tags:
+      - demandes
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Demande'
+          description: ''
+    post:
+      operationId: demandes_create
+      description: Création et Listing des demandes de rénovation.
+      summary: Créer une demande de rénovation
+      tags:
+      - demandes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandeCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DemandeCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DemandeCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Demande'
+          description: ''
+  /api/demandes/{demande_id}:
+    get:
+      operationId: demandes_retrieve
+      description: Consultation et Mise à jour d'une demande.
+      summary: Consulter le détail d'une demande
+      parameters:
+      - in: path
+        name: demande_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - demandes
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Demande'
+          description: ''
+    put:
+      operationId: demandes_update
+      description: Consultation et Mise à jour d'une demande.
+      summary: Mettre à jour une demande (workflow RG2-RG4, réassignation US6)
+      parameters:
+      - in: path
+        name: demande_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - demandes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandeUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DemandeUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DemandeUpdate'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Demande'
+          description: ''
+components:
+  schemas:
+    Client:
+      type: object
+      description: Sérialiseur Client conforme au contrat JSON du DAT.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        nom:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        telephone:
+          type: string
+          maxLength: 30
+        adresseLogement:
+          type: string
+          maxLength: 255
+      required:
+      - adresseLogement
+      - email
+      - id
+      - nom
+    Demande:
+      type: object
+      description: Représentation JSON d'une demande de rénovation.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        description:
+          type: string
+        type:
+          type: string
+          readOnly: true
+        statut:
+          $ref: '#/components/schemas/StatutEnum'
+        montantEstime:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        dateCreation:
+          type: string
+          format: date-time
+          readOnly: true
+        dateMaj:
+          type: string
+          format: date-time
+          readOnly: true
+        clientId:
+          type: string
+          format: uuid
+          readOnly: true
+        clientNom:
+          type: string
+          readOnly: true
+        employeId:
+          type: string
+          format: uuid
+          readOnly: true
+        employeNom:
+          type: string
+          readOnly: true
+      required:
+      - clientId
+      - clientNom
+      - dateCreation
+      - dateMaj
+      - description
+      - employeId
+      - employeNom
+      - id
+      - montantEstime
+      - reference
+      - type
+    DemandeCreate:
+      type: object
+      description: Corps attendu par POST /api/demandes.
+      properties:
+        clientId:
+          type: string
+          format: uuid
+        description:
+          type: string
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        montantEstime:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+      required:
+      - clientId
+      - description
+      - type
+    DemandeUpdate:
+      type: object
+      description: Corps attendu par PUT /api/demandes/{id}.
+      properties:
+        description:
+          type: string
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        statut:
+          $ref: '#/components/schemas/StatutEnum'
+        montantEstime:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        employeId:
+          type: string
+          format: uuid
+    LoginRequest:
+      type: object
+      description: Corps attendu par POST /api/auth/login.
+      properties:
+        email:
+          type: string
+          format: email
+        motDePasse:
+          type: string
+          writeOnly: true
+      required:
+      - email
+      - motDePasse
+    LoginResponse:
+      type: object
+      description: Réponse 200 de POST /api/auth/login.
+      properties:
+        token:
+          type: string
+      required:
+      - token
+    StatutEnum:
+      enum:
+      - RECUE
+      - EN_QUALIFICATION
+      - DEVIS_ENVOYE
+      - PLANIFIEE
+      - TERMINEE
+      - REFUSEE
+      type: string
+      description: |-
+        * `RECUE` - Reçue
+        * `EN_QUALIFICATION` - En qualification
+        * `DEVIS_ENVOYE` - Devis envoyé
+        * `PLANIFIEE` - Planifiée
+        * `TERMINEE` - Terminée
+        * `REFUSEE` - Refusée
+    TypeEnum:
+      enum:
+      - ISOLATION
+      - CHAUFFAGE
+      - VENTILATION
+      - MENUISERIES
+      - AUTRE
+      type: string
+      description: |-
+        * `ISOLATION` - Isolation
+        * `CHAUFFAGE` - Chauffage
+        * `VENTILATION` - Ventilation
+        * `MENUISERIES` - Menuiseries
+        * `AUTRE` - Autre
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
