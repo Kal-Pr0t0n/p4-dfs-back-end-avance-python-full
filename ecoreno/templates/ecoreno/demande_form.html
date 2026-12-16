@@ -1,11 +1,34 @@
 {% extends "ecoreno/base.html" %}
 {% block title %}Nouvelle demande — EcoRéno{% endblock %}
 {% block content %}
-  <h1>Nouvelle demande de rénovation</h1>
-  <form method="post" action="{% url 'ecoreno_web:demande_create' %}">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Créer la demande</button>
-  </form>
-  <p><a href="{% url 'ecoreno_web:demande_list' %}">Retour à la liste</a></p>
+<section class="card card-narrow" aria-labelledby="titre-creation">
+    <h1 id="titre-creation">Nouvelle demande de rénovation</h1>
+    <p class="form-legend">
+        Les champs marqués d’un <span class="required" aria-hidden="true">*</span><span class="sr-only">astérisque</span> sont obligatoires.
+    </p>
+
+    {% if form.non_field_errors %}
+        <div role="alert" aria-live="assertive" class="feedback feedback-error">
+        {{ form.non_field_errors }}
+        </div>
+    {% endif %}
+    <form method="post" action="{% url 'ecoreno_web:demande_create' %}">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="field-group">
+            <label for="{{ field.id_for_label }}">
+            {{ field.label }}{% if field.field.required %} <span class="required" aria-hidden="true">*</span>{% endif %}
+            </label>
+            {{ field }}
+            {% if field.errors %}
+            <p id="{{ field.id_for_label }}_error" class="field-error" role="alert">
+                {{ field.errors|striptags }}
+            </p>
+            {% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit">Créer la demande</button>
+    </form>
+    <p class="back-link"><a href="{% url 'ecoreno_web:demande_list' %}">Retour à la liste</a></p>
+</section>
 {% endblock %}

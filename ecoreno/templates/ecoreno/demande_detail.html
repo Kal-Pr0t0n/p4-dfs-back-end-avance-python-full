@@ -2,49 +2,73 @@
 {% block title %}{{ demande.reference }} — EcoRéno{% endblock %}
 {% block content %}
   <h1>Demande {{ demande.reference }}</h1>
-  <dl>
-    <dt>Client</dt><dd>{{ demande.client.nom }} ({{ demande.client.adresse_logement }})</dd>
-    <dt>Type</dt><dd>{{ demande.get_type_renovation_display }}</dd>
-    <dt>Statut</dt><dd>{{ demande.get_statut_display }}</dd>
-    <dt>Responsable</dt><dd>{{ demande.employe.nom }}</dd>
-    <dt>Montant estimé</dt><dd>{% if demande.montant_estime %}{{ demande.montant_estime }} €{% else %}Non renseigné{% endif %}</dd>
-    <dt>Description</dt><dd>{{ demande.description }}</dd>
-  </dl>
-  {% if can_edit %}
-    <h2>Mettre à jour la demande</h2>
-    {% if error %}<p>{{ error }}</p>{% endif %}
-    <form method="post" action="{% url 'ecoreno_web:demande_detail' demande.id %}">
-      {% csrf_token %}
-      <div>
-        <label for="id_statut">Statut</label>
-        <select id="id_statut" name="statut">
-          {% for code, label in statut_choices %}
-            <option value="{{ code }}" {% if demande.statut == code %}selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div>
-        <label for="id_montant_estime">Montant estimé (€)</label>
-        <input id="id_montant_estime" type="number" step="0.01" min="0" name="montant_estime" value="{{ demande.montant_estime|default_if_none:'' }}" />
-      </div>
-      <div>
-        <label for="id_description">Description</label>
-        <textarea id="id_description" name="description" rows="4" required>{{ demande.description }}</textarea>
-      </div>
-      {% if user.is_admin %}
-        <div>
-          <label for="id_employe">Responsable (Admin)</label>
-          <select id="id_employe" name="employe">
-            {% for emp in employes %}
-              <option value="{{ emp.id }}" {% if demande.employe_id == emp.id %}selected{% endif %}>{{ emp.nom }}</option>
-            {% endfor %}
-          </select>
-        </div>
+  <div class="grid">
+    <section class="card" aria-labelledby="titre-infos">
+      <h2 id="titre-infos">Informations de la demande</h2>
+      <dl class="detail-list">
+        <dt>Client</dt>
+        <dd>{{ demande.client.nom }} ({{ demande.client.adresse_logement }})</dd>
+        <dt>Type</dt>
+        <dd>{{ demande.get_type_renovation_display }}</dd>
+        <dt>Statut</dt>
+        <dd>
+          <span class="badge badge-{{ demande.statut|lower }}">
+            <span aria-hidden="true">{% if demande.statut == 'RECUE' %}●{% elif demande.statut == 'EN_QUALIFICATION' %}◐{% elif demande.statut == 'DEVIS_ENVOYE' %}✉{% elif demande.statut == 'PLANIFIEE' %}📅{% elif demande.statut == 'TERMINEE' %}✔{% else %}✖{% endif %}</span>
+            {{ demande.get_statut_display }}
+          </span>
+        </dd>
+        <dt>Responsable</dt>
+        <dd>{{ demande.employe.nom }}</dd>
+        <dt>Montant estimé</dt>
+        <dd>{% if demande.montant_estime %}{{ demande.montant_estime }} €{% else %}Non renseigné{% endif %}</dd>
+        <dt>Description</dt>
+        <dd>{{ demande.description }}</dd>
+      </dl>
+    </section>
+
+    <section class="card" aria-labelledby="titre-edition">
+      <h2 id="titre-edition">Mettre à jour la demande</h2>
+      {% if can_edit %}
+        <p class="form-legend">
+          Les champs marqués d’un <span class="required" aria-hidden="true">*</span><span class="sr-only">astérisque</span> sont obligatoires.
+        </p>
+        {% if error %}
+          <div id="edit-error" role="alert" aria-live="assertive" class="feedback feedback-error">{{ error }}</div>
+        {% endif %}
+        <form method="post" action="{% url 'ecoreno_web:demande_detail' demande.id %}">
+          {% csrf_token %}
+          <div class="field-group">
+            <label for="id_statut">Statut</label>
+            <select id="id_statut" name="statut">
+              {% for code, label in statut_choices %}
+                <option value="{{ code }}" {% if demande.statut == code %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="id_montant_estime">Montant estimé (€)</label>
+            <input id="id_montant_estime" type="number" step="0.01" min="0" name="montant_estime" value="{{ demande.montant_estime|default_if_none:'' }}" />
+          </div>
+          <div class="field-group">
+            <label for="id_description">Description <span class="required" aria-hidden="true">*</span></label>
+            <textarea id="id_description" name="description" rows="4" required aria-required="true">{{ demande.description }}</textarea>
+          </div>
+          {% if user.is_admin %}
+            <div class="field-group">
+              <label for="id_employe">Responsable (Admin)</label>
+              <select id="id_employe" name="employe">
+                {% for emp in employes %}
+                  <option value="{{ emp.id }}" {% if demande.employe_id == emp.id %}selected{% endif %}>{{ emp.nom }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
+          <button type="submit">Enregistrer les modifications</button>
+        </form>
+      {% else %}
+        <p class="muted">Lecture seule : seul le responsable de la demande ou un administrateur peut la modifier.</p>
       {% endif %}
-      <button type="submit">Enregistrer les modifications</button>
-    </form>
-  {% else %}
-    <p>Lecture seule : seul le responsable de la demande ou un administrateur peut la modifier.</p>
-  {% endif %}
-  <p><a href="{% url 'ecoreno_web:demande_list' %}">Retour à la liste</a></p>
+    </section>
+  </div>
+  <p class="back-link"><a href="{% url 'ecoreno_web:demande_list' %}">Retour à la liste</a></p>
 {% endblock %}

@@ -1,20 +1,43 @@
 {% extends "ecoreno/base.html" %}
 {% block title %}Connexion — EcoRéno{% endblock %}
 {% block content %}
-  <h1>Connexion</h1>
+    <section class="card card-narrow" aria-labelledby="titre-connexion">
+        <h1 id="titre-connexion">Connexion</h1>
+        <p class="form-legend">
+          Les champs marqués d’un <span class="required" aria-hidden="true">*</span><span class="sr-only">astérisque</span> sont obligatoires.
+        </p>
   {% if error %}
-    <p>{{ error }}</p>
+        <div id="login-error" role="alert" aria-live="assertive" class="feedback feedback-error">
+          {{ error }}
+        </div>
   {% endif %}
   <form method="post" action="{% url 'ecoreno_web:login' %}">
     {% csrf_token %}
-    <div>
-      <label for="id_email">Email</label>
-      <input id="id_email" type="email" name="email" required />
+    <div class="field-group">
+        <label for="id_email">Email <span class="required" aria-hidden="true">*</span></label>
+        <input
+            id="id_email"
+            type="email"
+            name="email"
+            autocomplete="email"
+            required
+            aria-required="true"
+            {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}
+        />
     </div>
-    <div>
-      <label for="id_password">Mot de passe</label>
-      <input id="id_password" type="password" name="password" required />
+    <div class="field-group">
+        <label for="id_password">Mot de passe <span class="required" aria-hidden="true">*</span></label>
+        <input
+            id="id_password"
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            required
+            aria-required="true"
+            {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}
+        />
     </div>
     <button type="submit">Se connecter</button>
-  </form>
+</form>
+</section>
 {% endblock %}

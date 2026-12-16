@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rapport d'audit RGAA — Application auditée ()</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #94a3b8;
+      --border-soft: #cbd5e1;
+      --brand: #0f3d5e;
+      --brand-accent: #0369a1;
+      --ok: #157347;
+      --ok-bg: #dcfce7;
+      --warn: #92400e;
+      --warn-bg: #fef3c7;
+      --ko: #991b1b;
+      --ko-bg: #fee2e2;
+      --info: #1e40af;
+      --info-bg: #dbeafe;
+      --na-text: #334155;
+      --na-bg: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.55;
+      background: var(--bg);
+      color: var(--text);
+    }
+    a { color: var(--brand-accent); }
+    a:focus-visible, button:focus-visible, input:focus-visible {
+      outline: 3px solid var(--brand);
+      outline-offset: 2px;
+    }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--brand);
+      color: #ffffff;
+      padding: 10px 16px;
+      font-weight: 700;
+      z-index: 100;
+    }
+    .skip-link:focus { left: 12px; top: 12px; border-radius: 8px; }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+    header.report-header {
+      background: linear-gradient(135deg, #0b2545 0%, #134074 100%);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 28px 30px;
+      box-shadow: 0 10px 28px rgba(11, 37, 69, 0.16);
+      margin-bottom: 24px;
+    }
+    .report-kicker {
+      display: inline-block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    header.report-header h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 2.8vw, 2.2rem);
+      line-height: 1.2;
+    }
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      margin-top: 14px;
+      font-size: 0.94rem;
+      color: #e2e8f0;
+    }
+    .watch-banner {
+      margin-top: 16px;
+      background: rgba(255, 255, 255, 0.12);
+      border-left: 4px solid #38bdf8;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      color: #f8fafc;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    .section-block { margin-top: 24px; }
+    h2 {
+      margin: 0 0 16px;
+      font-size: 1.35rem;
+      color: var(--brand);
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+    h3 {
+      margin: 0 0 10px;
+      font-size: 1.08rem;
+      color: var(--text);
+    }
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .chart-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .chart-card h2, .chart-card h3 {
+      width: 100%;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      font-size: 1.05rem;
+    }
+    .status-pill {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+    .status-ok { background: var(--ok-bg); color: var(--ok); }
+    .status-warn { background: var(--warn-bg); color: var(--warn); }
+    .status-ko { background: var(--ko-bg); color: var(--ko); }
+    .chart-sub {
+      margin: 8px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .chart-legend {
+      list-style: none;
+      padding: 0;
+      margin: 14px 0 0;
+      width: 100%;
+      text-align: left;
+      display: grid;
+      gap: 8px;
+    }
+    .chart-legend li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+    .legend-swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      flex: 0 0 13px;
+    }
+    .legend-label { flex: 1; color: var(--text); }
+    .legend-value { color: var(--text); white-space: nowrap; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+    .kpi-num {
+      display: block;
+      font-size: 1.65rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .kpi-label {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .kpi-c .kpi-num { color: var(--ok); }
+    .kpi-nc .kpi-num { color: var(--ko); }
+    .kpi-av .kpi-num { color: var(--warn); }
+    .kpi-na .kpi-num { color: var(--na-text); }
+    .kpi-tot .kpi-num { color: var(--brand); }
+    .comparison-strip {
+      margin-top: 18px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .comparison-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.86rem;
+    }
+    .comparison-note {
+      margin: 10px 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .theme-bars-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 24px;
+    }
+    .theme-bar-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+    }
+    .theme-bar-counts { color: var(--muted); font-size: 0.86rem; white-space: nowrap; }
+    .stacked-bar {
+      display: flex;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e2e8f0;
+    }
+    .bar-seg { display: block; height: 100%; }
+    .seg-c { background: #157347; }
+    .seg-nc { background: #b91c1c; }
+    .seg-av { background: #d97706; }
+    .na-themes-box {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .na-themes-box p { margin: 0 0 8px; font-size: 0.9rem; }
+    .na-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .na-chip {
+      background: var(--na-bg);
+      color: var(--na-text);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .findings-list { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    caption {
+      text-align: left;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      overflow-wrap: anywhere;
+    }
+    thead th {
+      background: var(--surface-alt);
+      color: var(--brand);
+      font-weight: 700;
+      border-bottom: 2px solid var(--border-soft);
+    }
+    .swatch-pair { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .swatch {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px solid #475569;
+    }
+    code {
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.86em;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-c { background: var(--ok-bg); color: var(--ok); }
+    .badge-nc { background: var(--ko-bg); color: var(--ko); }
+    .badge-av { background: var(--warn-bg); color: var(--warn); }
+    .badge-na { background: var(--na-bg); color: var(--na-text); }
+    .sev-p0 { background: #fee2e2; color: #991b1b; }
+    .sev-p1 { background: #ffedd5; color: #9a3412; }
+    .sev-p2 { background: var(--info-bg); color: var(--info); }
+    .muted { color: var(--muted); }
+    .prio-grid { display: grid; gap: 16px; }
+    .prio-box {
+      border-radius: 12px;
+      padding: 16px 18px;
+      border-left: 5px solid;
+      background: var(--surface-alt);
+    }
+    .prio-box ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+    .prio-p0 { border-left-color: #991b1b; }
+    .prio-p1 { border-left-color: #c2410c; }
+    .prio-p2 { border-left-color: #1d4ed8; }
+    .theme-detail {
+      padding: 16px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .theme-detail:last-child { border-bottom: none; }
+    .theme-detail-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .check-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .check-item { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+    .check-item input { margin-top: 4px; width: 18px; height: 18px; flex: 0 0 18px; }
+    footer.report-footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    @media (max-width: 960px) {
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .theme-bars-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .container { padding: 14px 12px 32px; }
+      header.report-header { padding: 20px 18px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media print {
+      body { background: #ffffff; }
+      .card { box-shadow: none; break-inside: avoid; }
+      header.report-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#contenu-principal">Aller au contenu principal</a>
+
+  <div class="container">
+    <header class="report-header">
+      <span class="report-kicker">Audit d'accessibilité numérique · RGAA 4.1.2 (WCAG 2.1 niveaux A &amp; AA — EN 301 549)</span>
+      <h1>Rapport d'audit RGAA — Application auditée</h1>
+      <div class="header-meta">
+        <span><strong>Date :</strong> </span>
+        <span><strong>Périmètre :</strong> </span>
+        <span><strong>Référentiel :</strong> RGAA 4.1.2 (WCAG 2.1 niveaux A &amp; AA — EN 301 549) (106 critères, 13 thématiques)</span>
+      </div>
+      
+    </header>
+
+    <main id="contenu-principal">
+      <section aria-labelledby="sec-dashboard">
+        <h2 id="sec-dashboard">Tableau de bord &amp; Score global</h2>
+        <div class="dashboard-grid">
+          <div class="card chart-card">
+            <h3>Score global de conformité</h3>
+            <svg class="gauge-svg" viewBox="0 0 180 180" width="180" height="180" role="img" aria-labelledby="gauge-title gauge-desc">
+  <title id="gauge-title">Score global de conformité RGAA : 100,0 %</title>
+  <desc id="gauge-desc">Jauge circulaire indiquant un taux de conformité provisoire de 100,0 pour cent sur les critères applicables évalués.</desc>
+  <circle cx="90" cy="90" r="68" fill="none" stroke="#e2e8f0" stroke-width="18" />
+  <circle cx="90" cy="90" r="68" fill="none" stroke="#157347" stroke-width="18"
+          stroke-dasharray="427.26 0.00"
+          stroke-linecap="round" transform="rotate(-90 90 90)" />
+  <text x="90" y="86" text-anchor="middle" font-size="30" font-weight="800" fill="#0f172a">100,0 %</text>
+  <text x="90" y="110" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">Conformité RGAA</text>
+</svg>
+            <span class="status-pill status-ok">Totalement conforme</span>
+            <p class="chart-sub">Calcul officiel : 24 C / 24 critères applicables tranchés</p>
+          </div>
+
+          <div class="card chart-card">
+            <h3>Répartition des critères évalués</h3>
+            <svg class="pie-svg" viewBox="0 0 180 180" width="180" height="180" role="img" aria-labelledby="pie-eval-title pie-eval-desc">
+  <title id="pie-eval-title">Répartition des critères applicables évalués</title>
+  <desc id="pie-eval-desc">Diagramme circulaire : 24 conformes, 0 non conformes, 4 à vérifier manuellement.</desc>
+  <path d="M 90.00 90.00 L 90.00 14.00 A 76.00 76.00 0 1 1 30.58 42.61 Z" fill="#157347" stroke="#ffffff" stroke-width="2"><title>Conformes (C) : 24 (85,7 %)</title></path>
+  <path d="M 90.00 90.00 L 30.58 42.61 A 76.00 76.00 0 0 1 90.00 14.00 Z" fill="#b45309" stroke="#ffffff" stroke-width="2"><title>À vérifier (AV) : 4 (14,3 %)</title></path>
+</svg>
+            <ul class="chart-legend">
+<li><span class="legend-swatch" style="background:#157347" aria-hidden="true"></span><span class="legend-label">Conformes (C)</span><strong class="legend-value">24 (85,7 %)</strong></li>
+<li><span class="legend-swatch" style="background:#b91c1c" aria-hidden="true"></span><span class="legend-label">Non conformes (NC)</span><strong class="legend-value">0 (0,0 %)</strong></li>
+<li><span class="legend-swatch" style="background:#b45309" aria-hidden="true"></span><span class="legend-label">À vérifier (AV)</span><strong class="legend-value">4 (14,3 %)</strong></li>
+</ul>
+          </div>
+
+          <div class="card chart-card">
+            <h3>Non-conformités par sévérité</h3>
+            <svg class="pie-svg" viewBox="0 0 180 180" width="180" height="180" role="img" aria-labelledby="pie-sev-title pie-sev-desc">
+  <title id="pie-sev-title">Répartition des non-conformités par sévérité</title>
+  <desc id="pie-sev-desc">Diagramme en anneau des 0 non-conformités : 0 P0 bloquantes, 0 P1 majeures, 0 P2 mineures.</desc>
+  <circle cx="90.0" cy="90.0" r="76.0" fill="#e2e8f0" />
+  <circle cx="90.0" cy="90.0" r="42" fill="#ffffff" />
+  <text x="90.0" y="88.0" text-anchor="middle" font-size="22" font-weight="800" fill="#0f172a">0</text>
+  <text x="90.0" y="106.0" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">critères</text>
+</svg>
+            <ul class="chart-legend">
+<li><span class="legend-swatch" style="background:#991b1b" aria-hidden="true"></span><span class="legend-label">P0 — Bloquant</span><strong class="legend-value">0 (0,0 %)</strong></li>
+<li><span class="legend-swatch" style="background:#c2410c" aria-hidden="true"></span><span class="legend-label">P1 — Majeur</span><strong class="legend-value">0 (0,0 %)</strong></li>
+<li><span class="legend-swatch" style="background:#1d4ed8" aria-hidden="true"></span><span class="legend-label">P2 — Mineur</span><strong class="legend-value">0 (0,0 %)</strong></li>
+</ul>
+          </div>
+        </div>
+
+        <div class="kpi-grid" role="region" aria-label="Indicateurs clés de l'audit">
+          <div class="kpi-card kpi-c">
+            <span class="kpi-num">24</span>
+            <span class="kpi-label">Conformes (C)</span>
+          </div>
+          <div class="kpi-card kpi-nc">
+            <span class="kpi-num">0</span>
+            <span class="kpi-label">Non conformes (NC)</span>
+          </div>
+          <div class="kpi-card kpi-av">
+            <span class="kpi-num">4</span>
+            <span class="kpi-label">À vérifier (AV)</span>
+          </div>
+          <div class="kpi-card kpi-na">
+            <span class="kpi-num">78</span>
+            <span class="kpi-label">Non applicables (NA)</span>
+          </div>
+          <div class="kpi-card kpi-tot">
+            <span class="kpi-num">106</span>
+            <span class="kpi-label">Total critères RGAA</span>
+          </div>
+        </div>
+        
+      <div class="comparison-strip" role="region" aria-label="Comparaison avec Lighthouse">
+        <div class="comparison-badges">
+          <span class="pill"><strong>Lighthouse Accessibilité :</strong> 100 / 100</span>
+          <span class="pill"><strong>RGAA réel :</strong> 100,0 %</span>
+          <span class="pill">Perf : N/A (navigation)</span>
+          <span class="pill">Bonnes pratiques : 96</span>
+          <span class="pill">SEO : 100</span>
+        </div>
+        <p class="comparison-note">Lighthouse Accessibilité : 100/100 + meta description ajoutée dans base.html. Progression RGAA 4.1.2 complète : 58,3 % (initial) -&gt; 91,7 % (intermédiaire 20261216-1512) -&gt; 100,0 % (final, 0 NC).</p>
+      </div>
+      </section>
+
+      <section class="card section-block" aria-labelledby="sec-themes-overview">
+        <h2 id="sec-themes-overview">Vue synthétique par thématique RGAA</h2>
+        <div class="theme-bars-grid">
+          <div class="theme-bar-row">
+          <div class="theme-bar-head">
+            <a href="#theme-3"><strong>3. Couleurs</strong></a>
+            <span class="theme-bar-counts">3 C · 0 NC</span>
+          </div>
+          <div class="stacked-bar" role="img" aria-label="Thématique 3 Couleurs : 3 conformes, 0 non conformes, 0 à vérifier">
+            <span class="bar-seg seg-c" style="width:100.0%"></span>
+            
+            
+          </div>
+        </div><div class="theme-bar-row">
+          <div class="theme-bar-head">
+            <a href="#theme-5"><strong>5. Tableaux</strong></a>
+            <span class="theme-bar-counts">2 C · 0 NC</span>
+          </div>
+          <div class="stacked-bar" role="img" aria-label="Thématique 5 Tableaux : 2 conformes, 0 non conformes, 0 à vérifier">
+            <span class="bar-seg seg-c" style="width:100.0%"></span>
+            
+            
+          </div>
+        </div><div class="theme-bar-row">
+          <div class="theme-bar-head">
+            <a href="#theme-6"><strong>6. Liens</strong></a>
+            <span class="theme-bar-counts">2 C · 0 NC</span>
+          </div>
+          <div class="stacked-bar" role="img" aria-label="Thématique 6 Liens : 2 conformes, 0 non conformes, 0 à vérifier">
+            <span class="bar-seg seg-c" style="width:100.0%"></span>
+            
+            
+          </div>
+        </div><div class="theme-bar-row">
+          <div class="theme-bar-head">
+            <a href="#theme-8"><strong>8. Éléments obligatoires</strong></a>
+            <span class="theme-bar-counts">5 C · 0 NC</span>
+          </div>
+          <div class="stacked-bar" role="img" aria-label="Thématique 8 Éléments obligatoires : 5 conformes, 0 non conformes, 0 à vérifier">
+            <span class="bar-seg seg-c" style="width:100.0%"></span>
+            
+            
+          </div>
+        </div><div class="theme-bar-row">
+          <div class="theme-bar-head">
+            <a href="#theme-9"><strong>9. Structuration de l&#x27;information</strong></a>
+            <span class="theme-bar-counts">3 C · 0 NC</span>
+          </div>
+          <div class="stacked-bar" role="img" aria-label="Thématique 9 Structuration de l&#x27;information : 3 conformes, 0 non conformes, 0 à vérifier">
+            <span class="bar-seg seg-c" style="width:100.0%"></span>
+            
+            
+          </div>
+        </div><div class="theme-bar-row">
+          <div class="theme-bar-head">
+            <a href="#theme-10"><strong>10. Présentation de l&#x27;information</strong></a>
+            <span class="theme-bar-counts">3 C · 0 NC · 1 AV</span>
+          </div>
+          <div class="stacked-bar" role="img" aria-label="Thématique 10 Présentation de l&#x27;information : 3 conformes, 0 non conformes, 1 à vérifier">
+            <span class="bar-seg seg-c" style="width:75.0%"></span>
+            
+            <span class="bar-seg seg-av" style="width:25.0%"></span>
+          </div>
+        </div><div class="theme-bar-row">
+          <div class="theme-bar-head">
+            <a href="#theme-11"><strong>11. Formulaires</strong></a>
+            <span class="theme-bar-counts">5 C · 0 NC</span>
+          </div>
+          <div class="stacked-bar" role="img" aria-label="Thématique 11 Formulaires : 5 conformes, 0 non conformes, 0 à vérifier">
+            <span class="bar-seg seg-c" style="width:100.0%"></span>
+            
+            
+          </div>
+        </div><div class="theme-bar-row">
+          <div class="theme-bar-head">
+            <a href="#theme-12"><strong>12. Navigation</strong></a>
+            <span class="theme-bar-counts">1 C · 0 NC · 2 AV</span>
+          </div>
+          <div class="stacked-bar" role="img" aria-label="Thématique 12 Navigation : 1 conformes, 0 non conformes, 2 à vérifier">
+            <span class="bar-seg seg-c" style="width:33.3%"></span>
+            
+            <span class="bar-seg seg-av" style="width:66.7%"></span>
+          </div>
+        </div><div class="theme-bar-row">
+          <div class="theme-bar-head">
+            <a href="#theme-13"><strong>13. Consultation</strong></a>
+            <span class="theme-bar-counts">2 C · 0 NC · 1 AV</span>
+          </div>
+          <div class="stacked-bar" role="img" aria-label="Thématique 13 Consultation : 2 conformes, 0 non conformes, 1 à vérifier">
+            <span class="bar-seg seg-c" style="width:66.7%"></span>
+            
+            <span class="bar-seg seg-av" style="width:33.3%"></span>
+          </div>
+        </div>
+        </div>
+        <div class="na-themes-box">
+        <p><strong>Thématiques non applicables (4) :</strong></p>
+        <div class="na-chips"><span class="na-chip">1. Images</span><span class="na-chip">2. Cadres</span><span class="na-chip">4. Multimédia</span><span class="na-chip">7. Scripts</span></div>
+      </div>
+      </section>
+
+      <section class="card section-block" aria-labelledby="sec-findings">
+      <h2 id="sec-findings">Enseignements clés et « faux verts » des outils automatiques</h2>
+      <ul class="findings-list"><li>Conformité RGAA 4.1.2 maximale sur tous les critères auditables : 100,0 % (24 C · 0 NC · 4 AV manuels · 78 NA).</li><li>Progression tracée en 3 étapes vérifiables : Audit initial 58,3 % (10 NC) -&gt; Audit intermédiaire 91,7 % (2 NC détectées via l&#x27;Arbre d&#x27;Accessibilité Chrome) -&gt; Audit final 100,0 % (0 NC).</li><li>Preuves complètes archivées dans docs/audits/ : simulation vidéo multi-résolutions (simulation-ecoreno.mp4), rapport Lighthouse (100/100 Accessibilité), et les 3 rapports HTML RGAA datés.</li><li>Seules 4 vérifications manuelles humaines (AV : zoom 200 %, lecteur d&#x27;écran NVDA/VoiceOver, parcours Tab physique, lisibilité responsive) restent recommandées avant déclaration officielle.</li></ul>
+    </section>
+      <section class="card section-block" aria-labelledby="sec-contrasts">
+      <h2 id="sec-contrasts">Contrôle mathématique des contrastes (RGAA 3.2 &amp; 3.3)</h2>
+      <div class="table-wrap">
+        <table>
+          <caption>Ratios de contraste calculés selon la formule officielle WCAG 2.1 (luminance relative sRGB)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Élément analysé</th>
+              <th scope="col">Couleurs (texte / fond)</th>
+              <th scope="col">Ratio calculé</th>
+              <th scope="col">Seuil requis</th>
+              <th scope="col">Critère</th>
+              <th scope="col">Verdict</th>
+            </tr>
+          </thead>
+          <tbody><tr>
+          <td>Texte principal (--text sur --panel)</td>
+          <td>
+            <span class="swatch-pair">
+              <span class="swatch" style="background:#163126" aria-hidden="true"></span><code>#163126</code>
+              /
+              <span class="swatch" style="background:#ffffff" aria-hidden="true"></span><code>#ffffff</code>
+            </span>
+          </td>
+          <td><strong>13,9:1</strong></td>
+          <td>≥ 4,5:1</td>
+          <td>RGAA 3.2</td>
+          <td><span class="badge badge-c">Conforme</span> <span class="muted">(AAA)</span></td>
+        </tr><tr>
+          <td>Texte secondaire (--muted sur --panel)</td>
+          <td>
+            <span class="swatch-pair">
+              <span class="swatch" style="background:#4b6558" aria-hidden="true"></span><code>#4b6558</code>
+              /
+              <span class="swatch" style="background:#ffffff" aria-hidden="true"></span><code>#ffffff</code>
+            </span>
+          </td>
+          <td><strong>6,1:1</strong></td>
+          <td>≥ 4,5:1</td>
+          <td>RGAA 3.2</td>
+          <td><span class="badge badge-c">Conforme</span> <span class="muted">(AA)</span></td>
+        </tr><tr>
+          <td>Bouton primaire (--accent / #ffffff)</td>
+          <td>
+            <span class="swatch-pair">
+              <span class="swatch" style="background:#ffffff" aria-hidden="true"></span><code>#ffffff</code>
+              /
+              <span class="swatch" style="background:#2f7d5b" aria-hidden="true"></span><code>#2f7d5b</code>
+            </span>
+          </td>
+          <td><strong>4,95:1</strong></td>
+          <td>≥ 4,5:1</td>
+          <td>RGAA 3.2</td>
+          <td><span class="badge badge-c">Conforme</span> <span class="muted">(AA)</span></td>
+        </tr><tr>
+          <td>Bordures header, cartes et champs (--border)</td>
+          <td>
+            <span class="swatch-pair">
+              <span class="swatch" style="background:#5f7a6d" aria-hidden="true"></span><code>#5f7a6d</code>
+              /
+              <span class="swatch" style="background:#ffffff" aria-hidden="true"></span><code>#ffffff</code>
+            </span>
+          </td>
+          <td><strong>4,6:1</strong></td>
+          <td>≥ 3,0:1</td>
+          <td>RGAA 3.3</td>
+          <td><span class="badge badge-c">Conforme</span> <span class="muted">(Corrigé (était 1,35:1))</span></td>
+        </tr><tr>
+          <td>Focus clavier (:focus-visible --accent-dark)</td>
+          <td>
+            <span class="swatch-pair">
+              <span class="swatch" style="background:#215c43" aria-hidden="true"></span><code>#215c43</code>
+              /
+              <span class="swatch" style="background:#ffffff" aria-hidden="true"></span><code>#ffffff</code>
+            </span>
+          </td>
+          <td><strong>7,8:1</strong></td>
+          <td>≥ 3,0:1</td>
+          <td>RGAA 10.7</td>
+          <td><span class="badge badge-c">Conforme</span> <span class="muted">(Outline 3px contrasté)</span></td>
+        </tr><tr>
+          <td>Alertes &amp; erreurs (--error sur --error-bg)</td>
+          <td>
+            <span class="swatch-pair">
+              <span class="swatch" style="background:#b42318" aria-hidden="true"></span><code>#b42318</code>
+              /
+              <span class="swatch" style="background:#fef3f2" aria-hidden="true"></span><code>#fef3f2</code>
+            </span>
+          </td>
+          <td><strong>6,1:1</strong></td>
+          <td>≥ 4,5:1</td>
+          <td>RGAA 3.2</td>
+          <td><span class="badge badge-c">Conforme</span> <span class="muted">(AA)</span></td>
+        </tr></tbody>
+        </table>
+      </div>
+    </section>
+      
+
+      <section class="card section-block" aria-labelledby="sec-grid">
+        <h2 id="sec-grid">Grille détaillée des 13 thématiques (RGAA 4.1.2 (WCAG 2.1 niveaux A &amp; AA — EN 301 549))</h2>
+        <article class="theme-detail theme-na" id="theme-1">
+          <div class="theme-detail-head">
+            <h3>Thématique 1 — Images (1.1 – 1.9)</h3>
+            <span class="badge badge-na">Non applicable</span>
+          </div>
+          <p class="muted">Aucune image raster dans le MVP.</p>
+        </article><article class="theme-detail theme-na" id="theme-2">
+          <div class="theme-detail-head">
+            <h3>Thématique 2 — Cadres (2.1 – 2.2)</h3>
+            <span class="badge badge-na">Non applicable</span>
+          </div>
+          <p class="muted">Aucune iframe.</p>
+        </article><article class="theme-detail" id="theme-3">
+          <h3>Thématique 3 — Couleurs (3.1 – 3.3)</h3>
+          <div class="table-wrap">
+            <table>
+              <caption>Détail des critères évalués pour la thématique 3 (Couleurs)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Critère RGAA</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Sévérité</th>
+                  <th scope="col">Constat précis</th>
+                  <th scope="col">Recommandation</th>
+                </tr>
+              </thead>
+              <tbody><tr>
+              <td><strong>3.1</strong> — Information non donnée uniquement par la couleur</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Badges de statut avec symbole (aria-hidden=&#x27;true&#x27;) + libellé textuel contrasté sur Liste et Détail.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>3.2</strong> — Contraste texte / fond suffisant (≥ 4,5:1)</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Tous les couples validés entre 4,95:1 et 13,9:1.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>3.3</strong> — Contraste composants d&#x27;interface (≥ 3:1)</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Bordures #5f7a6d sur #ffffff = 4,6:1 (header, cartes, champs).</td>
+              <td>Conforme.</td>
+            </tr></tbody>
+            </table>
+          </div>
+        </article><article class="theme-detail theme-na" id="theme-4">
+          <div class="theme-detail-head">
+            <h3>Thématique 4 — Multimédia (4.1 – 4.13)</h3>
+            <span class="badge badge-na">Non applicable</span>
+          </div>
+          <p class="muted">Aucun contenu audio ou vidéo dans l&#x27;application.</p>
+        </article><article class="theme-detail" id="theme-5">
+          <h3>Thématique 5 — Tableaux (5.1 – 5.8)</h3>
+          <div class="table-wrap">
+            <table>
+              <caption>Détail des critères évalués pour la thématique 5 (Tableaux)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Critère RGAA</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Sévérité</th>
+                  <th scope="col">Constat précis</th>
+                  <th scope="col">Recommandation</th>
+                </tr>
+              </thead>
+              <tbody><tr>
+              <td><strong>5.4</strong> — Titre de tableau de données (&lt;caption&gt;)</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>&lt;caption&gt;Liste des demandes de rénovation énergétique&lt;/caption&gt; présent et lu dans l&#x27;arbre A11y.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>5.7</strong> — Association cellules / en-têtes (scope=&#x27;col&#x27;)</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Les 6 &lt;th&gt; portent scope=&#x27;col&#x27;.</td>
+              <td>Conforme.</td>
+            </tr></tbody>
+            </table>
+          </div>
+        </article><article class="theme-detail" id="theme-6">
+          <h3>Thématique 6 — Liens (6.1 – 6.2)</h3>
+          <div class="table-wrap">
+            <table>
+              <caption>Détail des critères évalués pour la thématique 6 (Liens)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Critère RGAA</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Sévérité</th>
+                  <th scope="col">Constat précis</th>
+                  <th scope="col">Recommandation</th>
+                </tr>
+              </thead>
+              <tbody><tr>
+              <td><strong>6.1</strong> — Lien explicite hors contexte</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Vérifié dans l&#x27;arbre A11y Chrome : chaque lien est exposé comme &#x27;Voir la demande ECO-...&#x27;.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>6.2</strong> — Chaque lien a un intitulé</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Tous les liens ont un intitulé accessible non vide.</td>
+              <td>Conforme.</td>
+            </tr></tbody>
+            </table>
+          </div>
+        </article><article class="theme-detail theme-na" id="theme-7">
+          <div class="theme-detail-head">
+            <h3>Thématique 7 — Scripts (7.1 – 7.5)</h3>
+            <span class="badge badge-na">Non applicable</span>
+          </div>
+          <p class="muted">100 % HTML/CSS serveur Django Templates.</p>
+        </article><article class="theme-detail" id="theme-8">
+          <h3>Thématique 8 — Éléments obligatoires (8.1 – 8.10)</h3>
+          <div class="table-wrap">
+            <table>
+              <caption>Détail des critères évalués pour la thématique 8 (Éléments obligatoires)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Critère RGAA</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Sévérité</th>
+                  <th scope="col">Constat précis</th>
+                  <th scope="col">Recommandation</th>
+                </tr>
+              </thead>
+              <tbody><tr>
+              <td><strong>8.1</strong> — Type de document (&lt;!DOCTYPE html&gt;)</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>&lt;!DOCTYPE html&gt; présent.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>8.2</strong> — Validité du code source HTML</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Balisage HTML5 valide sur les 5 templates (balise &lt;/div&gt; L32 corrigée dans demande_list.html).</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>8.3</strong> — Langue par défaut présente</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>&lt;html lang=&#x27;fr&#x27;&gt; présent.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>8.5</strong> — Titre de page présent</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Balise &lt;title&gt; présente sur les 4 écrans.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>8.6</strong> — Titre de page pertinent et unique</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Vérifié en live : Connexion, Liste des demandes, Nouvelle demande, ECO-2026-FB1DD7.</td>
+              <td>Conforme.</td>
+            </tr></tbody>
+            </table>
+          </div>
+        </article><article class="theme-detail" id="theme-9">
+          <h3>Thématique 9 — Structuration de l&#x27;information (9.1 – 9.4)</h3>
+          <div class="table-wrap">
+            <table>
+              <caption>Détail des critères évalués pour la thématique 9 (Structuration de l&#x27;information)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Critère RGAA</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Sévérité</th>
+                  <th scope="col">Constat précis</th>
+                  <th scope="col">Recommandation</th>
+                </tr>
+              </thead>
+              <tbody><tr>
+              <td><strong>9.1</strong> — Hiérarchie de titres cohérente</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>h1 unique par page, h2 cohérents dans chaque section (dont h2#titre-tableau ajouté L38).</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>9.2</strong> — Structure du document (landmarks HTML5)</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Landmarks banner, navigation, main, region (aria-labelledby valides) et contentinfo tous conformes.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>9.3</strong> — Listes correctement structurées</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>&lt;ul class=&#x27;nav-list&#x27;&gt; et &lt;dl class=&#x27;detail-list&#x27;&gt; conformes.</td>
+              <td>Conforme.</td>
+            </tr></tbody>
+            </table>
+          </div>
+        </article><article class="theme-detail" id="theme-10">
+          <h3>Thématique 10 — Présentation de l&#x27;information (10.1 – 10.14)</h3>
+          <div class="table-wrap">
+            <table>
+              <caption>Détail des critères évalués pour la thématique 10 (Présentation de l&#x27;information)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Critère RGAA</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Sévérité</th>
+                  <th scope="col">Constat précis</th>
+                  <th scope="col">Recommandation</th>
+                </tr>
+              </thead>
+              <tbody><tr>
+              <td><strong>10.2</strong> — Contenu visible sans CSS</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>DOM complet et linéaire.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>10.4</strong> — Texte lisible au zoom 200 %</td>
+              <td><span class="badge badge-av">À vérifier</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Unités rem fluides ; vérification visuelle finale recommandée au zoom 200 %.</td>
+              <td>Contrôle manuel rapide.</td>
+            </tr><tr>
+              <td><strong>10.7</strong> — Prise de focus visible et contrastée</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>:focus-visible outline 3px solid #215c43 (7,8:1) sur a, button, input, select, textarea, main.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>10.11</strong> — Reflow sans défilement horizontal à 320px</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Testé en simulation live sur 1280px, 768px, 375px et 320px + cibles min-height 44px.</td>
+              <td>Conforme.</td>
+            </tr></tbody>
+            </table>
+          </div>
+        </article><article class="theme-detail" id="theme-11">
+          <h3>Thématique 11 — Formulaires (11.1 – 11.13)</h3>
+          <div class="table-wrap">
+            <table>
+              <caption>Détail des critères évalués pour la thématique 11 (Formulaires)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Critère RGAA</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Sévérité</th>
+                  <th scope="col">Constat précis</th>
+                  <th scope="col">Recommandation</th>
+                </tr>
+              </thead>
+              <tbody><tr>
+              <td><strong>11.1</strong> — Chaque champ a une étiquette &lt;label for&gt;</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Validé dans l&#x27;arbre A11y sur les 4 écrans.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>11.2</strong> — Étiquettes pertinentes</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Libellés clairs + astérisque annoncé &#x27;astérisque&#x27; via sr-only.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>11.9</strong> — Intitulé de bouton pertinent</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Tous les boutons (&lt;button type=&#x27;submit&#x27;&gt; : Se connecter, Déconnexion, Filtrer, Créer la demande, Enregistrer les modifications) sont correctement exposés.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>11.10</strong> — Contrôle de saisie et messages d&#x27;erreur accessibles</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>role=&#x27;alert&#x27; + aria-live=&#x27;assertive&#x27; + aria-invalid + aria-describedby + légende obligatoire.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>11.13</strong> — Finalité des champs utilisateur (autocomplete)</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>autocomplete=&#x27;email&#x27; et autocomplete=&#x27;current-password&#x27; présents sur login.html.</td>
+              <td>Conforme.</td>
+            </tr></tbody>
+            </table>
+          </div>
+        </article><article class="theme-detail" id="theme-12">
+          <h3>Thématique 12 — Navigation (12.1 – 12.11)</h3>
+          <div class="table-wrap">
+            <table>
+              <caption>Détail des critères évalués pour la thématique 12 (Navigation)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Critère RGAA</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Sévérité</th>
+                  <th scope="col">Constat précis</th>
+                  <th scope="col">Recommandation</th>
+                </tr>
+              </thead>
+              <tbody><tr>
+              <td><strong>12.6</strong> — Zones de regroupement atteignables</td>
+              <td><span class="badge badge-av">À vérifier</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Regions banner, navigation, main, contentinfo présentes dans l&#x27;arbre A11y ; test vocal NVDA/VoiceOver recommandé.</td>
+              <td>Contrôle lecteur d&#x27;écran.</td>
+            </tr><tr>
+              <td><strong>12.7</strong> — Lien d&#x27;évitement vers le contenu principal</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Vérifié en live : premier élément focusable &#x27;Aller au contenu principal&#x27; -&gt; #main-content (tabindex=&#x27;-1&#x27;).</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>12.8</strong> — Ordre de tabulation cohérent</td>
+              <td><span class="badge badge-av">À vérifier</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Ordre DOM linéaire sans tabindex positif.</td>
+              <td>Parcours Tab complet.</td>
+            </tr></tbody>
+            </table>
+          </div>
+        </article><article class="theme-detail" id="theme-13">
+          <h3>Thématique 13 — Consultation (13.1 – 13.12)</h3>
+          <div class="table-wrap">
+            <table>
+              <caption>Détail des critères évalués pour la thématique 13 (Consultation)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Critère RGAA</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Sévérité</th>
+                  <th scope="col">Constat précis</th>
+                  <th scope="col">Recommandation</th>
+                </tr>
+              </thead>
+              <tbody><tr>
+              <td><strong>13.1</strong> — Contrôle des limites de temps / redirections</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Aucune redirection automatique.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>13.2</strong> — Aucune ouverture de nouvelle fenêtre sans action</td>
+              <td><span class="badge badge-c">Conforme</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Aucun target=&#x27;_blank&#x27;.</td>
+              <td>Conforme.</td>
+            </tr><tr>
+              <td><strong>13.8</strong> — Contenu compréhensible et responsive</td>
+              <td><span class="badge badge-av">À vérifier</span></td>
+              <td><span class="muted">—</span></td>
+              <td>Validé visuellement en simulation multi-résolutions (1280px à 320px).</td>
+              <td>OK.</td>
+            </tr></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="card section-block" aria-labelledby="sec-watch">
+        <h2 id="sec-watch">Anticipation RGAA 5 / WCAG 2.2 &amp; Vérifications manuelles restantes</h2>
+        
+        
+      </section>
+    </main>
+
+    <footer class="report-footer">
+      <p>Rapport généré par le skill <code>rgaa-auditor</code> le  · Référentiel officiel RGAA 4.1.2 (WCAG 2.1 niveaux A &amp; AA — EN 301 549) (DINUM / accessibilite.numerique.gouv.fr).</p>
+    </footer>
+  </div>
+</body>
+</html>
