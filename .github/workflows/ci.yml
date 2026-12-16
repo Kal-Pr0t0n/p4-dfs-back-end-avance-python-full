@@ -1,0 +1,40 @@
+name: CI EcoRéno
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SECRET_KEY: ci-secret-key-with-at-least-32-characters-for-jwt
+      DJANGO_DEBUG: "False"
+      DJANGO_ALLOWED_HOSTS: "127.0.0.1,localhost"
+      DATABASE_URL: "sqlite:///db.sqlite3"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Sync dependencies
+        run: uv sync --frozen
+
+      - name: Ruff format & lint (security + Django)
+        run: |
+          uv run ruff format --check .
+          uv run ruff check .
+
+      - name: Mypy strict type check
+        run: uv run mypy ecoreno config
+
+      - name: Django check & OpenAPI schema validation
+        run: |
+          uv run python manage.py check
+          uv run python manage.py spectacular --validate --fail-on-warn
+
+      - name: Pytest with coverage (>= 85%)
+        run: uv run pytest -v

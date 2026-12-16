@@ -3,25 +3,38 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
+  <meta name="description" content="Outil interne EcoRéno de suivi des demandes de rénovation énergétique" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}EcoRéno{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'ecoreno/css/style.css' %}" />
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Aller au contenu principal</a>
   <header>
     <strong>EcoRéno</strong>
     {% if user.is_authenticated %}
+        <nav aria-label="Navigation principale">
+            <ul class="nav-list">
+                <li><a href="{% url 'ecoreno_web:demande_list' %}">Demandes</a></li>
+                <li><a href="{% url 'ecoreno_web:demande_create' %}">Nouvelle demande</a></li>
+            </ul>
+        </nav>
       <div>
         <span>{{ user.nom }}</span>
-        <form method="post" action="{% url 'ecoreno_web:logout' %}" style="display:inline;">
+        <form method="post" action="{% url 'ecoreno_web:logout' %}" class="inline-form">
           {% csrf_token %}
           <button type="submit">Déconnexion</button>
         </form>
       </div>
     {% endif %}
   </header>
-  <main class="container">
+  <main class="container" id="main-content" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
+  <footer class="site-footer">
+    <div class="container">
+      <p>EcoRéno - Outil interne de suivi des demandes de rénovation énergétique</p>
+    </div>
+  </footer>
 </body>
 </html>

@@ -13,6 +13,7 @@ __pycache__/
 # Rapports et données de couverture de tests (coverage)
 .coverage
 htmlcov/
+docs/code/
 
 # Caches des outils d'analyse statique, de linting et de tests
 .mypy_cache/
