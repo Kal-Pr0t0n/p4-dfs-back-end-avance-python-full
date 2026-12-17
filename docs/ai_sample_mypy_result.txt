@@ -1,0 +1,5 @@
+ecoreno\ai_sample\views.py:6: error: Cannot find implementation or library stub for module named "ecoreno.ai_sample.models"  [import-not-found]
+ecoreno\ai_sample\views.py:6: note: See https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-imports
+ecoreno\ai_sample\views.py:12: error: Function is missing a type annotation  [no-untyped-def]
+ecoreno\ai_sample\views.py:23: error: Function is missing a type annotation  [no-untyped-def]
+Found 3 errors in 1 file (checked 1 source file)

@@ -1,0 +1,53 @@
+I001 [*] Import block is un-sorted or un-formatted
+ --> ecoreno\ai_sample\views.py:2:1
+  |
+1 |   # Contribution « collègue IA » à réviser avant intégration
+2 | / from django.db import connection
+3 | | from rest_framework.views import APIView
+4 | | from rest_framework.response import Response
+5 | |
+6 | | from .models import Client, Demande
+  | |___________________________________^
+7 |
+8 |   API_KEY = "sk-live-9f2b7c1a"
+  |
+help: Organize imports
+  |
+2 | from django.db import connection
+3 + from rest_framework.response import Response
+4 | from rest_framework.views import APIView
+  - from rest_framework.response import Response
+5 |
+  |
+
+S608 Possible SQL injection vector through string-based query construction
+  --> ecoreno\ai_sample\views.py:14:17
+   |
+12 |     def get(self, request):
+13 |         type_renovation = request.query_params.get("type")
+14 |         query = f"SELECT * FROM demande WHERE type_renovation = '{type_renovation}'"
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+15 |         with connection.cursor() as cursor:
+16 |             cursor.execute(query)
+   |
+
+B905 `zip()` without an explicit `strict=` parameter
+  --> ecoreno\ai_sample\views.py:18:26
+   |
+16 |             cursor.execute(query)
+17 |             columns = [col[0] for col in cursor.description]
+18 |             rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+   |                          ^^^^^^^^^^^^^^^^^
+19 |         return Response(rows)
+   |
+help: Add explicit value for parameter `strict=`
+   |
+17 |             columns = [col[0] for col in cursor.description]
+   -             rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+18 +             rows = [dict(zip(columns, row, strict=False)) for row in cursor.fetchall()]
+19 |         return Response(rows)
+   |
+note: This is an unsafe fix and may change runtime behavior
+
+Found 3 errors.
+[*] 1 fixable with `--fix` (1 unsafe fix available with `--fix --unsafe-fixes`).
