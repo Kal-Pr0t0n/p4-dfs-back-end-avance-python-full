@@ -1,36 +1,63 @@
 # EcoRéno — Suivi interne des demandes de rénovation énergétique
 
-Application full-stack interne développée en **Python / Django** permettant à l'équipe d'EcoRéno de centraliser et suivre les demandes de rénovation énergétique (de la réception jusqu'à la clôture), en remplacement d'un tableur partagé.
+> **Dépôt GitHub distant :** https://github.com/Kal-Pr0t0n/p4-dfs-back-end-avance-python-full
+
+Application full-stack interne développée en **Python 3.12 / Django** permettant à l'équipe d'EcoRéno de centraliser et suivre les demandes de rénovation énergétique (de la réception jusqu'à la clôture), en remplacement d'un tableur partagé.
 
 ---
 
-## 1. Périmètre fonctionnel (MVP)
+## 1. Présentation globale & Périmètre fonctionnel (MVP)
 
-**Inclus :**
+**Inclus dans le périmètre (conforme au DAT EcoRéno) :**
 - **US1** — Authentification sécurisée des employés et administrateurs (session web + JWT API, mots de passe hachés).
-- **US2** — Création d'une demande rattachée à un client et à l'employé responsable (**RG1**), gestion des clients.
+- **US2** — Création d'une demande rattachée à un client et à l'employé responsable (**RG1**), gestion des clients (`GET/POST /api/clients`).
 - **US3 & US4** — Liste filtrable des demandes (par `statut` et `type`, sans requêtes N+1) et consultation du détail.
 - **US5 & US6** — Mise à jour d'une demande avec workflow strict (**RG3**), barème d'estimation automatique en qualification (**RG2**), contrôle d'accès serveur (**RG4**) et réassignation réservée aux administrateurs.
-- **API REST JSON** documentée via OpenAPI / Swagger + **4 écrans Django Templates** responsives et accessibles (**RGAA 4.1.2 / WCAG 2.1 AA**).
+- **API REST JSON** documentée automatiquement via OpenAPI / Swagger + **4 écrans Django Templates** responsives et accessibles (**RGAA 4.1.2 : 100 %**, **Lighthouse Accessibilité : 100/100**).
 
 **Volontairement hors périmètre (pas de sur-ingénierie) :** paiement/facturation, GED/upload de fichiers, notifications e-mail/SMS, tableaux de bord analytiques, portail client externe, framework JavaScript (React/Vue).
 
 ---
 
-## 2. Choix techniques & Architecture (« le pourquoi »)
+## 2. Méthodologie — Développement par Tranche Verticale (*Vertical Slicing*) & TDD
+
+Plutôt qu'un développement en couches horizontales (coder tous les modèles, puis toutes les vues, puis tester à la fin), le projet a été mené en **Développement par Tranche Verticale** piloté par les tests (**TDD : Red → Green → Refactor**) :
+
+- Chaque **User Story** est livrée **de bout en bout** sur sa propre branche Git (`feat/*`), en traversant toutes les couches applicatives :
+  `Test TDD` → `Modèle (ecoreno/models/)` → `Service métier (ecoreno/services.py)` → `API REST (ecoreno/api/)` → `Écran Web (ecoreno/web/ + templates)` → `Validation qualité` → `Merge --no-ff dans main`.
+- **Avantages concrets :**
+  - L'application reste **constamment fonctionnelle et démontrable** à chaque merge sur `main`.
+  - Chaque règle de gestion (**RG1–RG4**) est isolée dans `ecoreno/services.py` et partagée à l'identique entre l'API REST et les vues web (zéro duplication métier).
+  - L'historique Git est lisible par fonctionnalité et par étape qualité.
+
+### Actions réalisées (par tranche et jalon)
+
+| Phase / Branche | Réalisations clés |
+| --- | --- |
+| **Socle (`feat/setup-django`)** | Environnement reproductible `uv` (Python 3.12, `uv.lock`), configuration Django externalisée (`django-environ`), gestionnaire d'erreurs API `{code, message}`, 4 hooks `pre-commit`. |
+| **Tranche 1 (`feat/us1-auth`)** | Modèle `User` personnalisé (e-mail + rôle `EMPLOYE`/`ADMIN`), `POST /api/auth/login` (JWT), Swagger `/api/docs/`, écran `/login/` et `base.html`. |
+| **Tranche 2 (`feat/us2-creation-clients`)** | Modèles `Client` & `Demande` (`on_delete=PROTECT`), service `create_demande` (RG1), `GET/POST /api/clients`, `POST /api/demandes`, écran `/demandes/nouvelle/`, commande `seed_demo` idempotente. |
+| **Tranche 3 (`feat/us3-us4-liste-detail`)** | Services `list_demandes` (`select_related` anti-N+1) & `get_demande_by_id`, `GET /api/demandes?statut=&type=` & `GET /api/demandes/{id}`, écrans Liste filtrable & Détail. |
+| **Tranche 4 (`feat/us5-us6-workflow`)** | Service `update_demande` (workflow RG3, barème RG2, accès RG4, réassignation US6), `PUT /api/demandes/{id}`, formulaire d'édition web conditionnel. |
+| **Accessibilité, Autodoc & CI (`fix/rgaa-remediation`)** | Démarche RGAA 4.1.2 en 3 temps (**58,3 % → 91,7 % → 100,0 %**, 0 NC), simulation vidéo multi-résolutions (`simulation-ecoreno.mp4`), Lighthouse **100/100**, export `docs/api-schema.yaml`, `pdoc`, CI GitHub Actions. |
+| **Revue de code IA C8 (`ai/peer-review-sample`)** | Revue critique de l'échantillon IA défectueux, preuves `ruff` & `mypy`, rapport `docs/PEER_REVIEW_IA.md`, rejet/suppression du brouillon avant merge, `JOURNALAI.md`. |
+
+---
+
+## 3. Choix techniques & Architecture (« le pourquoi »)
 
 | Choix | Justification |
 | --- | --- |
-| **Python 3.12 + `uv`** | Gestion rapide et 100 % reproductible de la version Python et des dépendances via `uv.lock` et `pyproject.toml`. |
+| **Python 3.12 + `uv`** | Gestion rapide et 100 % reproductible de Python et des dépendances via `uv.lock` et `pyproject.toml`. |
 | **Django + Django Templates (sans React)** | Respect du cadrage back-end avancé : rendu serveur natif, protection CSRF intégrée, zéro dette front-end inutile pour 4 écrans internes. |
-| **Application unique `ecoreno` structurée en couches** | Évite la sur-ingénierie pour 3 entités (`User`, `Client`, `Demande`) tout en maintenant une séparation stricte des responsabilités : la logique métier (RG1–RG4) vit dans `ecoreno/services.py`, jamais dans les vues API ou web. |
+| **Application unique `ecoreno` en couches** | Évite la sur-ingénierie pour 3 entités (`User`, `Client`, `Demande`) tout en maintenant une séparation stricte : la logique métier vit dans `ecoreno/services.py`, jamais dans les vues. |
 | **DRF + SimpleJWT + `drf-spectacular`** | Contrats JSON conformes au DAT, erreurs unifiées `{"code", "message"}` via `config/exceptions.py`, et documentation OpenAPI/Swagger générée automatiquement depuis le code. |
-| **TDD par tranches verticales** | Chaque User Story (US1 → US6) est développée en cycles *Red → Green → Refactor* de bout en bout (modèle → service → API → vue web) sur une branche Git dédiée. |
-| **Qualité verrouillée par `pre-commit`** | Chaque commit exécute automatiquement `ruff format`, `ruff check` (dont règles sécurité Bandit `S` et Django `DJ`), `mypy --strict` (`django-stubs` / `drf-stubs`) et `manage.py check`. |
+| **Qualité verrouillée (`pre-commit` + CI)** | Empêche tout commit non formaté, non typé ou présentant un risque de sécurité (Bandit/Django). |
 
 ### Arborescence principale
 
 ```text
+├── .github/workflows/ci.yml        # CI GitHub Actions (ruff, mypy, OpenAPI, pytest-cov)
 ├── config/                         # Configuration Django (settings, urls, exceptions.py)
 ├── ecoreno/
 │   ├── models/                     # Package modèles : users.py, clients.py, demandes.py
@@ -38,11 +65,15 @@ Application full-stack interne développée en **Python / Django** permettant à
 │   ├── exceptions.py               # Exceptions métier découplées d'HTTP
 │   ├── api/                        # Endpoints REST DRF (serializers, views, urls)
 │   ├── web/                        # Vues et formulaires serveur Django Templates
-│   ├── templates/ecoreno/          # 4 écrans + base.html
+│   ├── templates/ecoreno/          # 4 écrans + base.html (RGAA 4.1.2 : 100 %)
 │   ├── static/ecoreno/css/         # Feuille de style responsive & WCAG AA
 │   ├── management/commands/        # Commande idempotente seed_demo
-│   └── tests/                      # Suite TDD (unitaires, API, anti-N+1, web)
-├── docs/audits/                    # Audits RGAA 4.1.2 (Avant / Après remédiation)
+│   └── tests/                      # Suite TDD (29 tests, 92,44 % de couverture)
+├── docs/
+│   ├── PEER_REVIEW_IA.md           # Rapport de revue de code C8 (+ preuves ruff/mypy)
+│   ├── api-schema.yaml             # Schéma OpenAPI exporté et validé
+│   └── audits/                     # Audits RGAA (initial, intermédiaire, final), Lighthouse & vidéo
+├── JOURNALAI.md                    # Journal des échanges clés avec l'agent IA
 ├── .env.example                    # Variables d'environnement d'exemple (sans secret)
 ├── .pre-commit-config.yaml         # Hooks qualité locaux
 └── pyproject.toml                  # Dépendances, ruff, mypy, pytest & coverage
@@ -50,7 +81,22 @@ Application full-stack interne développée en **Python / Django** permettant à
 
 ---
 
-## 3. Installation & Lancement rapide (dépôt fraîchement cloné)
+## 4. Tests réguliers & Assurance Qualité
+
+Les contrôles suivants sont exécutés **en continu à chaque cycle TDD, à chaque `git commit` (`pre-commit`) et sur GitHub Actions (`.github/workflows/ci.yml`)** :
+
+- **Suite TDD `pytest` + `pytest-django` + `pytest-cov`** : **29 / 29 tests verts**, couverture globale **92,44 %** (seuil minimal bloquant configuré à **85 %** dans `pyproject.toml`, rapport HTML dans `htmlcov/`).
+  - Tests unitaires métier (`services.py` : RG1, barème RG2, transitions valides/invalides RG3, permissions RG4, réassignation US6).
+  - Test de performance SQL anti-N+1 (`django_assert_num_queries(1)`).
+  - Tests d'intégration API REST (7 endpoints, codes `200`, `201`, `400`, `401`, `403`, `404`, format `{code, message}`).
+  - Tests fonctionnels des vues web et de l'idempotence de `seed_demo`.
+- **Ruff (`ruff check` + `ruff format --check`)** : lint Python + règles sécurité **Bandit (`S`)** (détection SQLi, secrets en dur) + bonnes pratiques **Django (`DJ`)**.
+- **Mypy (`mypy --strict`)** : vérification statique stricte avec `django-stubs` et `djangorestframework-stubs`.
+- **Django & OpenAPI** : `manage.py check` + `manage.py spectacular --validate --fail-on-warn`.
+
+---
+
+## 5. Installation & Lancement rapide (dépôt fraîchement cloné)
 
 ### Prérequis
 - **Git**
@@ -60,8 +106,8 @@ Application full-stack interne développée en **Python / Django** permettant à
 
 ```powershell
 # 1. Cloner le dépôt
-git clone <url-du-depot>
-cd <nom-du-dossier>
+git clone https://github.com/Kal-Pr0t0n/p4-dfs-back-end-avance-python-full.git
+cd p4-dfs-back-end-avance-python-full
 
 # 2. Copier la configuration locale (aucun secret n'est versionné)
 copy .env.example .env
@@ -81,9 +127,9 @@ uv run python manage.py runserver
 
 ---
 
-## 4. Comptes de démonstration & URLs
+## 6. Comptes de démonstration & URLs
 
-La commande `uv run python manage.py seed_demo` est **idempotente** (vous pouvez la relancer sans créer de doublons). Elle crée 3 utilisateurs, 3 clients et 5 demandes réparties sur le workflow :
+La commande `uv run python manage.py seed_demo` est **idempotente** (relançable sans créer de doublons) :
 
 | Rôle | E-mail | Mot de passe | Droits (RG4 / US6) |
 | --- | --- | --- | --- |
@@ -101,7 +147,7 @@ La commande `uv run python manage.py seed_demo` est **idempotente** (vous pouvez
 
 ---
 
-## 5. Contrats d'interface API REST & Workflow
+## 7. Contrats d'interface API REST & Workflow
 
 | Méthode | Endpoint | Accès | Réponses principales |
 | --- | --- | --- | --- |
@@ -124,14 +170,11 @@ Toutes les erreurs API respectent le format JSON `{"code": "...", "message": "..
 
 ---
 
-## 6. Commandes de tests, qualité et autodocumentation
+## 8. Commandes de tests, qualité et autodocumentation
 
 ```powershell
 # Lancer toute la suite de tests TDD + couverture automatique (seuil ≥ 85 %, rapport HTML dans htmlcov/)
 uv run pytest -v
-
-# Lancement rapide d'un test ciblé sans contrôle de couverture
-uv run pytest -k test_workflow --no-cov
 
 # Analyse statique, sécurité (Bandit/Django) et formatage (Ruff)
 uv run ruff check .
@@ -143,18 +186,19 @@ uv run mypy ecoreno config
 # Vérification complète (équivalent exact du hook git pre-commit)
 uv run pre-commit run --all-files
 
-# Exporter le schéma OpenAPI au format YAML
-uv run python manage.py spectacular --color --file docs/api-schema.yaml
+# Exporter et valider le schéma OpenAPI au format YAML
+uv run python manage.py spectacular --color --validate --fail-on-warn --file docs/api-schema.yaml
 
 # Générer l'autodocumentation HTML du code Python (pdoc)
-$env:DJANGO_SETTINGS_MODULE="config.settings"
-uv run pdoc ecoreno -o docs/code --docformat google
+uv run python -c "import os, django, pdoc; from pathlib import Path; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings'); django.setup(); pdoc.render.configure(docformat='google'); pdoc.pdoc('ecoreno', '!ecoreno.migrations', '!ecoreno.tests', output_directory=Path('docs/code'))"
 ```
 
 ---
 
-## 7. Accessibilité (RGAA 4.1.2 / WCAG 2.1 AA)
+## 9. Accessibilité (RGAA 4.1.2 / WCAG 2.1 AA)
 
-L'accessibilité est traitée en démarche **Avant → Remédiation → Après** :
-- **Audit initial (baseline)** : [docs/audits/rgaa-initial/audit-rgaa-initial.html](docs/audits/rgaa-initial/audit-rgaa-initial.html)
-- **Audit final (après remédiation HTML/CSS)** : `docs/audits/rgaa-final/audit-rgaa-final.html` *(généré à l'issue de l'étape 7B)*.
+Démarche mesurée en 3 temps (**58,3 % → 91,7 % → 100,0 %**) avec preuves archivées :
+- **Audit initial (baseline — 58,3 %)** : [docs/audits/rgaa-initial/audit-rgaa-initial.html](docs/audits/rgaa-initial/audit-rgaa-initial.html)
+- **Audit intermédiaire (91,7 %)** : [docs/audits/rgaa-intermediaire/rapport_intermediaire_20261216-1512.html](docs/audits/rgaa-intermediaire/rapport_intermediaire_20261216-1512.html)
+- **Audit final (100,0 % — 0 NC)** : [docs/audits/rgaa-final/audit-rgaa-final.html](docs/audits/rgaa-final/audit-rgaa-final.html)
+- **Preuves complémentaires** : [Lighthouse Desktop (Accessibilité 100/100)](docs/audits/rgaa-final/lighthouse-desktop.html) · [Vidéo de simulation multi-résolutions](docs/audits/rgaa-final/simulation-ecoreno.mp4).

@@ -105,3 +105,18 @@ Ce journal consigne les échanges clés (prompts envoyés, réponses de l'agent 
 
 **Ma validation :**
 - L'ensemble des exigences du DAT et de la fiche d'autoévaluation est couvert, testé et documenté. Le dépôt est prêt pour le test d'installation sur clone vierge et la remise en soutenance.
+
+---
+
+## Échange 6 — Création du dépôt GitHub distant, mise à jour du `README.md` et publication
+**Date :** 17/12/2026 · **Branche :** `main`
+
+> **Moi (Prompt) :**
+> « Le commit est réalisé. Crée le dépôt `p4-dfs-back-end-avance-python-full` sur mon GitHub, pousse tout le projet actuel dessus, et mets à jour mon `README.md` avec la présentation globale, l'URL GitHub distante, les actions réalisées, les tests réguliers et le process de Développement par Tranche Verticale. »
+
+**Réponse & actions de l'Agent IA :**
+- Mise à jour complète de `README.md` avec l'URL distante `https://github.com/Kal-Pr0t0n/p4-dfs-back-end-avance-python-full`, la présentation du process **Développement par Tranche Verticale**, le tableau des actions réalisées, le détail des tests réguliers (`pytest-cov`, `ruff`, `mypy`, `pre-commit`, CI) et les preuves RGAA 4.1.2.
+- Création du dépôt GitHub distant `Kal-Pr0t0n/p4-dfs-back-end-avance-python-full`, configuration du remote `origin` et push de l'historique complet (`main` et `ai/peer-review-sample`).
+
+**Ma validation :**
+- Dépôt distant synchronisé, CI GitHub Actions prête à s'exécuter et documentation alignée avec le code livré.
