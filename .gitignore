@@ -19,6 +19,3 @@ docs/code/
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
-
-# Tutoriel interne (exclu pour ne pas le livrer dans le dépôt final)
-TUTO_ECORENO_DJANGO.md
