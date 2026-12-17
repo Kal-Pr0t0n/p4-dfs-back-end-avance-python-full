@@ -9,12 +9,12 @@
         <dt>Client</dt>
         <dd>{{ demande.client.nom }} ({{ demande.client.adresse_logement }})</dd>
         <dt>Type</dt>
-        <dd>{{ demande.get_type_renovation_display }}</dd>
+        <dd>{{ demande.type_renovation.libelle }}</dd>
         <dt>Statut</dt>
         <dd>
-          <span class="badge badge-{{ demande.statut|lower }}">
-            <span aria-hidden="true">{% if demande.statut == 'RECUE' %}●{% elif demande.statut == 'EN_QUALIFICATION' %}◐{% elif demande.statut == 'DEVIS_ENVOYE' %}✉{% elif demande.statut == 'PLANIFIEE' %}📅{% elif demande.statut == 'TERMINEE' %}✔{% else %}✖{% endif %}</span>
-            {{ demande.get_statut_display }}
+          <span class="badge badge-{{ demande.statut.code|lower }}">
+            <span aria-hidden="true">{{ demande.statut.icone }}</span>
+            {{ demande.statut.libelle }}
           </span>
         </dd>
         <dt>Responsable</dt>
@@ -40,8 +40,8 @@
           <div class="field-group">
             <label for="id_statut">Statut</label>
             <select id="id_statut" name="statut">
-              {% for code, label in statut_choices %}
-                <option value="{{ code }}" {% if demande.statut == code %}selected{% endif %}>{{ label }}</option>
+              {% for s in statut_choices %}
+                <option value="{{ s.code }}" {% if demande.statut_id == s.id %}selected{% endif %}>{{ s.libelle }}</option>
               {% endfor %}
             </select>
           </div>

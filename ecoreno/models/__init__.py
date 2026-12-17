@@ -1,15 +1,15 @@
-"""Exports publics des modèles de l'application ecoreno."""
-
 from .clients import Client
-from .demandes import Demande, StatutDemande, TypeRenovation
+from .demandes import Demande
+from .referentiels import StatutDemandeRef, TransitionStatut, TypeRenovationRef
 from .users import RoleUtilisateur, User, UserManager
 
 __all__ = [
     "Client",
     "Demande",
     "RoleUtilisateur",
-    "StatutDemande",
-    "TypeRenovation",
+    "StatutDemandeRef",
+    "TransitionStatut",
+    "TypeRenovationRef",
     "User",
     "UserManager",
 ]

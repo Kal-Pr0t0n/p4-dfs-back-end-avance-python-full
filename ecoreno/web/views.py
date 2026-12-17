@@ -14,7 +14,7 @@ from django.http import (
 from django.shortcuts import redirect, render
 
 from ecoreno.exceptions import BusinessRuleError, PermissionDeniedError, ResourceNotFoundError
-from ecoreno.models import StatutDemande, TypeRenovation, User
+from ecoreno.models import StatutDemandeRef, TypeRenovationRef, User
 from ecoreno.services import (
     create_demande,
     get_allowed_next_statuts,
@@ -60,8 +60,8 @@ def demande_list_view(request: HttpRequest) -> HttpResponse:
 
     context = {
         "demandes": demandes,
-        "statuts": StatutDemande.choices,
-        "types": TypeRenovation.choices,
+        "statuts": StatutDemandeRef.objects.filter(est_actif=True),
+        "types": TypeRenovationRef.objects.filter(est_actif=True),
         "selected_statut": statut or "",
         "selected_type": type_renovation or "",
         "error": error,
@@ -95,13 +95,20 @@ def demande_detail_view(request: HttpRequest, demande_id: uuid.UUID) -> HttpResp
         if employe_id_raw:
             nouvel_employe = User.objects.filter(id=employe_id_raw).first()
 
+        nouveau_statut: StatutDemandeRef | None = None
+        statut_code_raw = request.POST.get("statut", "").strip()
+        if statut_code_raw:
+            nouveau_statut = StatutDemandeRef.objects.filter(code=statut_code_raw).first()
+            if nouveau_statut is None:
+                error = f"Statut invalide : {statut_code_raw}"
+
         if error is None:
             try:
                 update_demande(
                     user=request.user,
                     demande=demande,
                     description=request.POST.get("description"),
-                    nouveau_statut=request.POST.get("statut"),
+                    nouveau_statut=nouveau_statut,
                     montant_estime=montant_val,
                     nouvel_employe=nouvel_employe,
                 )
@@ -112,10 +119,7 @@ def demande_detail_view(request: HttpRequest, demande_id: uuid.UUID) -> HttpResp
             else:
                 return redirect("ecoreno_web:demande_detail", demande_id=demande.id)
 
-    allowed_codes = [demande.statut, *get_allowed_next_statuts(demande.statut)]
-    statut_choices = [
-        (code, label) for code, label in StatutDemande.choices if code in allowed_codes
-    ]
+    statut_choices = [demande.statut, *get_allowed_next_statuts(demande.statut)]
     context = {
         "demande": demande,
         "can_edit": can_edit,

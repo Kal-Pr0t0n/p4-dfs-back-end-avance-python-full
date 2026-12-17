@@ -1,4 +1,4 @@
-"""Test TDD - Tranche 2 (US2) : Modèles Clients/Demandeset service create demande."""
+"""Tests TDD - Tranche 2 (US2) : Modèles Client/Demande et service create_demande."""
 
 from decimal import Decimal
 
@@ -8,18 +8,21 @@ from django.test import Client as DjangoTestClient
 from rest_framework.test import APIClient
 
 from ecoreno.exceptions import BusinessRuleError
-from ecoreno.models import Client, Demande, StatutDemande, TypeRenovation, User
+from ecoreno.models import Client, Demande, StatutDemandeRef, TypeRenovationRef, User
 from ecoreno.services import create_demande
 
 
 @pytest.mark.django_db
-def test_create_demandes_links_client_and_employe_with_recue_status() -> None:
+def test_create_demandes_links_client_and_employe_with_recue_status(
+    refs: tuple[dict[str, TypeRenovationRef], dict[str, StatutDemandeRef]],
+) -> None:
+    types_map, statuts_map = refs
     employe = User.objects.create_user(
-        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+        email="alice@ecoreno.fr", nom="Alice Martin", password="monSuperPassword1234!"
     )
     client = Client.objects.create(
-        email="alice@ecoreno.fr",
-        nom="Alice Martin",
+        email="jean@example.com",
+        nom="Jean Dupont",
         telephone="0601020304",
         adresse_logement="12 rue des Lilas, 45000 Orléans",
     )
@@ -27,23 +30,26 @@ def test_create_demandes_links_client_and_employe_with_recue_status() -> None:
         client=client,
         employe=employe,
         description="Isolation des combles perdus (80 m²).",
-        type_renovation=TypeRenovation.ISOLATION,
+        type_renovation=types_map["ISOLATION"],
     )
     assert demande.client == client
     assert demande.employe == employe
-    assert demande.statut == StatutDemande.RECUE
+    assert demande.statut == statuts_map["RECUE"]
     assert demande.reference.startswith("ECO-")
     assert demande.montant_estime is None
 
 
 @pytest.mark.django_db
-def test_create_demande_rejects_empty_description_and_negative_amount() -> None:
+def test_create_demande_rejects_empty_description_and_negative_amount(
+    refs: tuple[dict[str, TypeRenovationRef], dict[str, StatutDemandeRef]],
+) -> None:
+    types_map, _ = refs
     employe = User.objects.create_user(
-        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+        email="alice@ecoreno.fr", nom="Alice Martin", password="monSuperPassword1234!"
     )
     client = Client.objects.create(
-        email="alice@ecoreno.fr",
-        nom="Alice Martin",
+        email="jean@example.com",
+        nom="Jean Dupont",
         telephone="0601020304",
         adresse_logement="12 rue des Lilas, 45000 Orléans",
     )
@@ -52,14 +58,14 @@ def test_create_demande_rejects_empty_description_and_negative_amount() -> None:
             client=client,
             employe=employe,
             description="   ",
-            type_renovation=TypeRenovation.CHAUFFAGE,
+            type_renovation=types_map["CHAUFFAGE"],
         )
     with pytest.raises(BusinessRuleError):
         create_demande(
             client=client,
             employe=employe,
             description="Remplacement chaudière gaz par PAC.",
-            type_renovation=TypeRenovation.CHAUFFAGE,
+            type_renovation=types_map["CHAUFFAGE"],
             montant_estime=Decimal("-100.00"),
         )
 
@@ -76,7 +82,7 @@ def test_api_client_requires_authentification() -> None:
 @pytest.mark.django_db
 def test_api_client_create_and_list_client() -> None:
     employe = User.objects.create_user(
-        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+        email="alice@ecoreno.fr", nom="Alice Martin", password="monSuperPassword1234!"
     )
     api_client = APIClient()
     api_client.force_authenticate(user=employe)
@@ -100,9 +106,11 @@ def test_api_client_create_and_list_client() -> None:
 
 
 @pytest.mark.django_db
-def test_api_create_demande_returns_201_with_authentificated_employe() -> None:
+def test_api_create_demande_returns_201_with_authentificated_employe(
+    refs: tuple[dict[str, TypeRenovationRef], dict[str, StatutDemandeRef]],
+) -> None:
     employe = User.objects.create_user(
-        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+        email="alice@ecoreno.fr", nom="Alice Martin", password="monSuperPassword1234!"
     )
     client = Client.objects.create(
         nom="Jean Dupont",
@@ -117,22 +125,25 @@ def test_api_create_demande_returns_201_with_authentificated_employe() -> None:
         {
             "clientId": str(client.id),
             "description": "Remplacement fenêtres double vitrage.",
-            "type": TypeRenovation.MENUISERIES,
+            "type": "MENUISERIES",
         },
         format="json",
     )
 
     assert response.status_code == 201
-    assert response.data["statut"] == StatutDemande.RECUE
-    assert response.data["type"] == TypeRenovation.MENUISERIES
+    assert response.data["statut"] == "RECUE"
+    assert response.data["type"] == "MENUISERIES"
     assert response.data["clientId"] == str(client.id)
     assert response.data["employeId"] == str(employe.id)
 
 
 @pytest.mark.django_db
-def test_web_create_demande_creates_record_and_redirects() -> None:
+def test_web_create_demande_creates_record_and_redirects(
+    refs: tuple[dict[str, TypeRenovationRef], dict[str, StatutDemandeRef]],
+) -> None:
+    types_map, _ = refs
     employe = User.objects.create_user(
-        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+        email="alice@ecoreno.fr", nom="Alice Martin", password="monSuperPassword1234!"
     )
     client_obj = Client.objects.create(
         nom="Jean Dupont",
@@ -142,14 +153,11 @@ def test_web_create_demande_creates_record_and_redirects() -> None:
     web_client = DjangoTestClient()
     web_client.force_login(employe)
 
-    web_client = DjangoTestClient()
-    web_client.force_login(employe)
-
     response = web_client.post(
         "/demandes/nouvelle/",
         {
             "client": str(client_obj.id),
-            "type_renovation": TypeRenovation.ISOLATION,
+            "type_renovation": str(types_map["ISOLATION"].id),
             "description": "Isolation murs par l'extérieur.",
         },
     )
@@ -165,6 +173,8 @@ def test_seed_demo_command_is_idempotent() -> None:
     users_count = User.objects.count()
     clients_count = Client.objects.count()
     demandes_count = Demande.objects.count()
+    types_count = TypeRenovationRef.objects.count()
+    statuts_count = StatutDemandeRef.objects.count()
 
     # Relancer une 2e fois ne doit créer aucun doublon
     call_command("seed_demo")
@@ -172,6 +182,10 @@ def test_seed_demo_command_is_idempotent() -> None:
     assert users_count >= 3
     assert clients_count >= 3
     assert demandes_count >= 5
+    assert types_count >= 5
+    assert statuts_count >= 6
     assert User.objects.count() == users_count
     assert Client.objects.count() == clients_count
     assert Demande.objects.count() == demandes_count
+    assert TypeRenovationRef.objects.count() == types_count
+    assert StatutDemandeRef.objects.count() == statuts_count

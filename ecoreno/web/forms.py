@@ -2,14 +2,17 @@
 
 from django import forms
 
-from ecoreno.models import Client, TypeRenovation
+from ecoreno.models import Client, TypeRenovationRef
 
 
 class DemandeCreateForm(forms.Form):
     """Formulaire de création d'une demande de rénovation."""
 
     client = forms.ModelChoiceField(queryset=Client.objects.all(), label="Client")
-    type_renovation = forms.ChoiceField(choices=TypeRenovation.choices, label="Type de Rénovation")
+    type_renovation = forms.ModelChoiceField(
+        queryset=TypeRenovationRef.objects.filter(est_actif=True),
+        label="Type de rénovation",
+    )
     description = forms.CharField(widget=forms.Textarea(attrs={"rows": 4}), label="Description")
     montant_estime = forms.DecimalField(
         max_digits=10,

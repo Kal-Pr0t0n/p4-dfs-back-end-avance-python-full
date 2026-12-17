@@ -1,4 +1,4 @@
-"""Test TDD - Tranche 3 (US3) : Liste, filtres, anti-N+1 et détails"""
+"""Tests TDD - Tranche 3 (US3 & US4) : Liste, filtres, anti-N+1 et détails."""
 
 import uuid
 from typing import Any
@@ -8,20 +8,22 @@ from django.test import Client as DjangoTestClient
 from rest_framework.test import APIClient
 
 from ecoreno.exceptions import BusinessRuleError, ResourceNotFoundError
-from ecoreno.models import Client, Demande, StatutDemande, TypeRenovation, User
+from ecoreno.models import Client, Demande, StatutDemandeRef, TypeRenovationRef, User
 from ecoreno.services import create_demande, get_demande_by_id, list_demandes
 
 
 @pytest.mark.django_db
 def test_list_demandes_filters_by_statut_and_type_without_n_plus_1(
+    refs: tuple[dict[str, TypeRenovationRef], dict[str, StatutDemandeRef]],
     django_assert_num_queries: Any,
 ) -> None:
+    types_map, statuts_map = refs
     employe = User.objects.create_user(
-        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+        email="alice@ecoreno.fr", nom="Alice Martin", password="monSuperPassword1234!"
     )
     client = Client.objects.create(
-        email="alice@ecoreno.fr",
-        nom="Alice Martin",
+        email="jean@example.com",
+        nom="Jean Dupont",
         telephone="0601020304",
         adresse_logement="12 rue des Lilas, 45000 Orléans",
     )
@@ -29,29 +31,33 @@ def test_list_demandes_filters_by_statut_and_type_without_n_plus_1(
         client=client,
         employe=employe,
         description="Isolation combles.",
-        type_renovation=TypeRenovation.ISOLATION,
+        type_renovation=types_map["ISOLATION"],
     )
     d2 = create_demande(
         client=client,
         employe=employe,
         description="Pompe à chaleur.",
-        type_renovation=TypeRenovation.CHAUFFAGE,
+        type_renovation=types_map["CHAUFFAGE"],
     )
-    Demande.objects.filter(id=d2.id).update(statut=StatutDemande.EN_QUALIFICATION)
+    Demande.objects.filter(id=d2.id).update(statut=statuts_map["EN_QUALIFICATION"])
 
-    with django_assert_num_queries(1):
-        demandes = list(
-            list_demandes(statut=StatutDemande.RECUE, type_renovation=TypeRenovation.ISOLATION)
-        )
-        noms = [(d.client.nom, d.employe.nom) for d in demandes]
+    # 2 vérifications EXISTS sur les référentiels + 1 SELECT JOIN constant (0 N+1)
+    with django_assert_num_queries(3):
+        demandes = list(list_demandes(statut="RECUE", type_renovation="ISOLATION"))
+        noms = [
+            (d.client.nom, d.employe.nom, d.type_renovation.libelle, d.statut.libelle)
+            for d in demandes
+        ]
 
     assert len(demandes) == 1
     assert demandes[0].id == d1.id
-    assert noms == [("Alice Martin", "Jay-Payé DUCON")]
+    assert noms == [("Jean Dupont", "Alice Martin", "Isolation", "Reçue")]
 
 
 @pytest.mark.django_db
-def test_list_demandes_rejects_invalid_filter_values() -> None:
+def test_list_demandes_rejects_invalid_filter_values(
+    refs: tuple[dict[str, TypeRenovationRef], dict[str, StatutDemandeRef]],
+) -> None:
     with pytest.raises(BusinessRuleError):
         list_demandes(statut="INCONNU")
 
@@ -60,13 +66,16 @@ def test_list_demandes_rejects_invalid_filter_values() -> None:
 
 
 @pytest.mark.django_db
-def test_get_demande_by_id_returns_demande_or_raises_not_found() -> None:
+def test_get_demande_by_id_returns_demande_or_raises_not_found(
+    refs: tuple[dict[str, TypeRenovationRef], dict[str, StatutDemandeRef]],
+) -> None:
+    types_map, _ = refs
     employe = User.objects.create_user(
-        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+        email="alice@ecoreno.fr", nom="Alice Martin", password="monSuperPassword1234!"
     )
     client = Client.objects.create(
-        email="alice@ecoreno.fr",
-        nom="Alice Martin",
+        email="jean@example.com",
+        nom="Jean Dupont",
         telephone="0601020304",
         adresse_logement="12 rue des Lilas, 45000 Orléans",
     )
@@ -74,7 +83,7 @@ def test_get_demande_by_id_returns_demande_or_raises_not_found() -> None:
         client=client,
         employe=employe,
         description="Ventilation VMC.",
-        type_renovation=TypeRenovation.VENTILATION,
+        type_renovation=types_map["VENTILATION"],
     )
 
     found = get_demande_by_id(created.id)
@@ -85,13 +94,16 @@ def test_get_demande_by_id_returns_demande_or_raises_not_found() -> None:
 
 
 @pytest.mark.django_db
-def test_api_list_demandes_supports_statut_and_type_filters() -> None:
+def test_api_list_demandes_supports_statut_and_type_filters(
+    refs: tuple[dict[str, TypeRenovationRef], dict[str, StatutDemandeRef]],
+) -> None:
+    types_map, _ = refs
     employe = User.objects.create_user(
-        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+        email="alice@ecoreno.fr", nom="Alice Martin", password="monSuperPassword1234!"
     )
     client = Client.objects.create(
-        email="alice@ecoreno.fr",
-        nom="Alice Martin",
+        email="jean@example.com",
+        nom="Jean Dupont",
         telephone="0601020304",
         adresse_logement="12 rue des Lilas, 45000 Orléans",
     )
@@ -99,13 +111,13 @@ def test_api_list_demandes_supports_statut_and_type_filters() -> None:
         client=client,
         employe=employe,
         description="Isolation combles.",
-        type_renovation=TypeRenovation.ISOLATION,
+        type_renovation=types_map["ISOLATION"],
     )
     create_demande(
         client=client,
         employe=employe,
         description="Chauffage PAC.",
-        type_renovation=TypeRenovation.CHAUFFAGE,
+        type_renovation=types_map["CHAUFFAGE"],
     )
 
     api_client = APIClient()
@@ -115,14 +127,16 @@ def test_api_list_demandes_supports_statut_and_type_filters() -> None:
 
     assert response.status_code == 200
     assert len(response.data) == 1
-    assert response.data[0]["type"] == TypeRenovation.ISOLATION
-    assert response.data[0]["clientNom"] == "Alice Martin"
+    assert response.data[0]["type"] == "ISOLATION"
+    assert response.data[0]["clientNom"] == "Jean Dupont"
 
 
 @pytest.mark.django_db
-def test_api_list_demandes_invalid_filter_returns_400_dat_format() -> None:
+def test_api_list_demandes_invalid_filter_returns_400_dat_format(
+    refs: tuple[dict[str, TypeRenovationRef], dict[str, StatutDemandeRef]],
+) -> None:
     employe = User.objects.create_user(
-        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+        email="alice@ecoreno.fr", nom="Alice Martin", password="monSuperPassword1234!"
     )
     api_client = APIClient()
     api_client.force_authenticate(user=employe)
@@ -135,13 +149,16 @@ def test_api_list_demandes_invalid_filter_returns_400_dat_format() -> None:
 
 
 @pytest.mark.django_db
-def test_api_get_demande_detail_returns_200_or_404() -> None:
+def test_api_get_demande_detail_returns_200_or_404(
+    refs: tuple[dict[str, TypeRenovationRef], dict[str, StatutDemandeRef]],
+) -> None:
+    types_map, _ = refs
     employe = User.objects.create_user(
-        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+        email="alice@ecoreno.fr", nom="Alice Martin", password="monSuperPassword1234!"
     )
     client = Client.objects.create(
-        email="alice@ecoreno.fr",
-        nom="Alice Martin",
+        email="jean@example.com",
+        nom="Jean Dupont",
         telephone="0601020304",
         adresse_logement="12 rue des Lilas, 45000 Orléans",
     )
@@ -149,7 +166,7 @@ def test_api_get_demande_detail_returns_200_or_404() -> None:
         client=client,
         employe=employe,
         description="Menuiseries salon.",
-        type_renovation=TypeRenovation.MENUISERIES,
+        type_renovation=types_map["MENUISERIES"],
     )
 
     api_client = APIClient()
@@ -165,13 +182,16 @@ def test_api_get_demande_detail_returns_200_or_404() -> None:
 
 
 @pytest.mark.django_db
-def test_web_demande_list_displays_and_filters_demandes() -> None:
+def test_web_demande_list_displays_and_filters_demandes(
+    refs: tuple[dict[str, TypeRenovationRef], dict[str, StatutDemandeRef]],
+) -> None:
+    types_map, _ = refs
     employe = User.objects.create_user(
-        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+        email="alice@ecoreno.fr", nom="Alice Martin", password="monSuperPassword1234!"
     )
     client_obj = Client.objects.create(
-        email="alice@ecoreno.fr",
-        nom="Alice Martin",
+        email="jean@example.com",
+        nom="Jean Dupont",
         telephone="0601020304",
         adresse_logement="12 rue des Lilas, 45000 Orléans",
     )
@@ -179,13 +199,13 @@ def test_web_demande_list_displays_and_filters_demandes() -> None:
         client=client_obj,
         employe=employe,
         description="Isolation combles.",
-        type_renovation=TypeRenovation.ISOLATION,
+        type_renovation=types_map["ISOLATION"],
     )
     d2 = create_demande(
         client=client_obj,
         employe=employe,
         description="Chauffage PAC.",
-        type_renovation=TypeRenovation.CHAUFFAGE,
+        type_renovation=types_map["CHAUFFAGE"],
     )
     web_client = DjangoTestClient()
     web_client.force_login(employe)
@@ -199,13 +219,16 @@ def test_web_demande_list_displays_and_filters_demandes() -> None:
 
 
 @pytest.mark.django_db
-def test_web_demande_detail_displays_info_or_404() -> None:
+def test_web_demande_detail_displays_info_or_404(
+    refs: tuple[dict[str, TypeRenovationRef], dict[str, StatutDemandeRef]],
+) -> None:
+    types_map, _ = refs
     employe = User.objects.create_user(
-        email="ducon.jay-paye@ecoreno.fr", nom="Jay-Payé DUCON", password="monSuperPassword1234!"
+        email="alice@ecoreno.fr", nom="Alice Martin", password="monSuperPassword1234!"
     )
     client_obj = Client.objects.create(
-        email="alice@ecoreno.fr",
-        nom="Alice Martin",
+        email="jean@example.com",
+        nom="Jean Dupont",
         telephone="0601020304",
         adresse_logement="12 rue des Lilas, 45000 Orléans",
     )
@@ -213,7 +236,7 @@ def test_web_demande_detail_displays_info_or_404() -> None:
         client=client_obj,
         employe=employe,
         description="Remplacement VMC double flux.",
-        type_renovation=TypeRenovation.VENTILATION,
+        type_renovation=types_map["VENTILATION"],
     )
     web_client = DjangoTestClient()
     web_client.force_login(employe)

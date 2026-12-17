@@ -15,8 +15,8 @@
             <label for="filter_statut">Statut</label>
             <select id="filter_statut" name="statut">
             <option value="">Tous</option>
-            {% for val, label in statuts %}
-                <option value="{{ val }}" {% if selected_statut == val %}selected{% endif %}>{{ label }}</option>
+            {% for s in statuts %}
+                <option value="{{ s.code }}" {% if selected_statut == s.code %}selected{% endif %}>{{ s.libelle }}</option>
             {% endfor %}
             </select>
           </div>
@@ -25,8 +25,8 @@
             <label for="filter_type">Type</label>
             <select id="filter_type" name="type">
             <option value="">Tous</option>
-            {% for val, label in types %}
-                <option value="{{ val }}" {% if selected_type == val %}selected{% endif %}>{{ label }}</option>
+            {% for t in types %}
+                <option value="{{ t.code }}" {% if selected_type == t.code %}selected{% endif %}>{{ t.libelle }}</option>
             {% endfor %}
             </select>
           </div>
@@ -54,11 +54,11 @@
                 <tr>
                 <td><strong>{{ d.reference }}</strong></td>
                 <td>{{ d.client.nom }}</td>
-                <td>{{ d.get_type_renovation_display }}</td>
+                <td>{{ d.type_renovation.libelle }}</td>
                 <td>
-                    <span class="badge badge-{{ d.statut|lower }}">
-                    <span aria-hidden="true">{% if d.statut == 'RECUE' %}●{% elif d.statut == 'EN_QUALIFICATION' %}◐{% elif d.statut == 'DEVIS_ENVOYE' %}✉{% elif d.statut == 'PLANIFIEE' %}📅{% elif d.statut == 'TERMINEE' %}✔{% else %}✖{% endif %}</span>
-                    {{ d.get_statut_display }}
+                    <span class="badge badge-{{ d.statut.code|lower }}">
+                    <span aria-hidden="true">{{ d.statut.icone }}</span>
+                    {{ d.statut.libelle }}
                     </span>
                 </td>
                 <td>{{ d.employe.nom }}</td>

@@ -4,7 +4,7 @@ from typing import Any
 
 from rest_framework import serializers
 
-from ecoreno.models import Client, Demande, StatutDemande, TypeRenovation
+from ecoreno.models import Client, Demande, StatutDemandeRef, TypeRenovationRef
 
 
 class LoginRequestSerializer(serializers.Serializer[dict[str, str]]):
@@ -32,23 +32,22 @@ class ClientSerializer(serializers.ModelSerializer[Client]):
 
 
 class DemandeCreateSerializer(serializers.Serializer[dict[str, Any]]):
-    """Corps attendu par POST /api/demandes."""
-
     clientId = serializers.UUIDField()
     description = serializers.CharField()
-    type = serializers.ChoiceField(choices=TypeRenovation.choices)
+    type = serializers.SlugRelatedField(
+        slug_field="code",
+        queryset=TypeRenovationRef.objects.filter(est_actif=True),
+    )
     montantEstime = serializers.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        required=False,
-        allow_null=True,
+        max_digits=10, decimal_places=2, required=False, allow_null=True
     )
 
 
 class DemandeSerializer(serializers.ModelSerializer[Demande]):
     """Représentation JSON d'une demande de rénovation."""
 
-    type = serializers.CharField(source="type_renovation", read_only=True)
+    type = serializers.CharField(source="type_renovation.code", read_only=True)
+    statut = serializers.CharField(source="statut.code", read_only=True)
     montantEstime = serializers.DecimalField(
         source="montant_estime",
         max_digits=10,
@@ -82,15 +81,18 @@ class DemandeSerializer(serializers.ModelSerializer[Demande]):
 
 
 class DemandeUpdateSerializer(serializers.Serializer[dict[str, Any]]):
-    """Corps attendu par PUT /api/demandes/{id}."""
-
     description = serializers.CharField(required=False)
-    type = serializers.ChoiceField(choices=TypeRenovation.choices, required=False)
-    statut = serializers.ChoiceField(choices=StatutDemande.choices, required=False)
-    montantEstime = serializers.DecimalField(
-        max_digits=10,
-        decimal_places=2,
+    type = serializers.SlugRelatedField(
+        slug_field="code",
+        queryset=TypeRenovationRef.objects.filter(est_actif=True),
         required=False,
-        allow_null=True,
+    )
+    statut = serializers.SlugRelatedField(
+        slug_field="code",
+        queryset=StatutDemandeRef.objects.filter(est_actif=True),
+        required=False,
+    )
+    montantEstime = serializers.DecimalField(
+        max_digits=10, decimal_places=2, required=False, allow_null=True
     )
     employeId = serializers.UUIDField(required=False)
