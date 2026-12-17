@@ -120,3 +120,23 @@ Ce journal consigne les échanges clés (prompts envoyés, réponses de l'agent 
 
 **Ma validation :**
 - Dépôt distant synchronisé, CI GitHub Actions prête à s'exécuter et documentation alignée avec le code livré.
+
+---
+
+## Échange 7 — Déploiement production VPS (Ansible) & vérification des accès en ligne
+**Date :** 17/12/2026 · **URL :** `https://foc-p04.fscale.fr/login/`
+
+> **Moi (Prompt) :**
+> « Procède à la vérification des accès en ligne déployés en production sur `https://foc-p04.fscale.fr/login/` et enregistre les résultats dans `docs/` du projet `P4-DFS-Back-end-avanc-Python`. »
+
+**Réponse & vérifications de l'Agent IA :**
+- Exécution de **12 contrôles de bout en bout** sur `https://foc-p04.fscale.fr` (sans modification de données en base) :
+  - Redirection `HTTP → HTTPS` (`301`), certificat TLS Let's Encrypt actif ;
+  - `GET /login/` (`200`, `csrfmiddlewaretoken` présent) et `GET /static/ecoreno/css/style.css` (`200`, WhiteNoise) ;
+  - Connexion Web `POST /login/` avec le compte mentor `sofiyan@ecoreno.fr` (`ADMIN`) → redirection `/demandes/` avec affichage des 5 demandes de démo ;
+  - `GET /api/docs/` (`200` Swagger UI) et `GET /api/schema/` (`200` OpenAPI) ;
+  - `POST /api/auth/login` (`200` JWT + `401 UNAUTHORIZED` sur mauvais mot de passe), `GET /api/demandes` (`401` anonyme, `200` authentifié = 5 demandes, `400 BUSINESS_RULE_VIOLATION` sur filtre invalide), `GET /api/clients` (`200` = 3 clients).
+- Enregistrement du rapport complet (sans mot de passe en clair) dans `docs/VERIFICATION_PROD.md`.
+
+**Ma validation :**
+- **12 / 12 contrôles de production au vert** : l'environnement en ligne `https://foc-p04.fscale.fr` est validé et prêt à être partagé avec Sofiyan.
