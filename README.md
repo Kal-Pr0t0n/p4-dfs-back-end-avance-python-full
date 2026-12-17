@@ -1,8 +1,32 @@
-# EcoRéno — Suivi interne des demandes de rénovation énergétique
+# EcoRéno — Suivi interne des demandes de rénovation énergétique *(Branche V2 : Workflow & Référentiels Dynamiques)*
 
-> **Dépôt GitHub distant :** https://github.com/Kal-Pr0t0n/p4-dfs-back-end-avance-python-full
+> **Dépôt GitHub distant :** https://github.com/Kal-Pr0t0n/p4-dfs-back-end-avance-python-full  
+> **Branche active :** `feat/v2-dynamic-workflow`
 
 Application full-stack interne développée en **Python 3.12 / Django** permettant à l'équipe d'EcoRéno de centraliser et suivre les demandes de rénovation énergétique (de la réception jusqu'à la clôture), en remplacement d'un tableur partagé.
+
+---
+
+## 0. Feature déployée sur cette branche (`feat/v2-dynamic-workflow`)
+
+Sur `main`, les types de rénovation (`TypeRenovation`), les statuts (`StatutDemande`), les barèmes (RG2) et les transitions autorisées (RG3) sont figés dans le code Python (`TextChoices` + dictionnaires).
+
+Cette branche **V2 (piste d'évolution)** rend **100 % du métier administrable en base de données, sans aucune modification de code ni redéploiement** :
+
+- **3 nouveaux modèles de référentiels (`ecoreno/models/referentiels.py`)** :
+  - **`TypeRenovationRef`** : `code`, `libelle`, `bareme_estimation` (RG2 en base), `est_actif` (désactivation douce sans casser l'historique).
+  - **`StatutDemandeRef`** : `code`, `libelle`, `icone` (badge RGAA dynamique), `est_initial`, `est_final`, `applique_bareme`, `ordre`, `est_actif`.
+  - **`TransitionStatut`** : matrice d'adjacence (`statut_source` → `statut_cible`, `est_active`) remplaçant `ALLOWED_TRANSITIONS`, avec contrainte d'unicité et interdiction de transition sortante depuis un statut `est_final=True`.
+- **Pilotage sans code via Django Admin (`/admin/`)** : un administrateur (`admin@ecoreno.fr` / `AdminEcoReno2026!`) peut ajouter un nouveau type (ex. `PHOTOVOLTAIQUE` à `15 000 €`), un nouveau statut (ex. `ATTENTE_AIDES`) et ses transitions autorisées en 30 secondes.
+- **100 % rétrocompatible avec le contrat API DAT** : `SlugRelatedField(slug_field="code")` dans `ecoreno/api/serializers.py` conserve exactement les échanges JSON `"type": "ISOLATION"`, `"statut": "RECUE"`.
+- **Templates simplifiés** : suppression de toute logique conditionnelle `{% if d.statut == ... %}` au profit de `{{ d.statut.icone }} {{ d.statut.libelle }}`.
+- **Validation TDD dédiée (`ecoreno/tests/test_v2_dynamic_workflow.py`)** : **30 / 30 tests verts**, **91,75 %** de couverture, prouvant qu'un nouveau type + statut + transition créés uniquement en base fonctionnent immédiatement via `services.py` et l'API REST (`POST` + `PUT`).
+
+> **Lancement en parallèle de `main` pour la démo mentorat :**
+> ```powershell
+> uv run python manage.py runserver 8001
+> # App V2 : http://127.0.0.1:8001/login/  |  Admin sans code : http://127.0.0.1:8001/admin/
+> ```
 
 ---
 
