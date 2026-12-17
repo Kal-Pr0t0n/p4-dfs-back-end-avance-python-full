@@ -38,6 +38,11 @@ ALLOWED_HOSTS: list[str] = env.list(
     default=["127.0.0.1", "localhost"],
 )
 
+CSRF_TRUSTED_ORIGINS: list[str] = env.list(
+    "DJANGO_CSRF_TRUSTED_ORIGINS",
+    default=["http://127.0.0.1:7700", "http://localhost:7700"],
+)
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Application definition
 
