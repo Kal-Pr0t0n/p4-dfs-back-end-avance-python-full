@@ -1,0 +1,14 @@
+app_name: ecoreno
+app_dir: /opt/ecoreno
+app_user: debian
+app_group: www-data
+app_port: 7700
+app_domain: foc-p04.fscale.fr
+git_repo: https://github.com/Kal-Pr0t0n/p4-dfs-back-end-avance-python-full.git
+git_branch: main
+uv_bin: /home/debian/.local/bin/uv
+
+# Compte dédié pour votre mentor Sofiyan
+mentor_nom: "Sofiyan (Mentor OpenClassrooms)"
+mentor_email: "sofiyan@ecoreno.fr"
+mentor_role: "ADMIN"

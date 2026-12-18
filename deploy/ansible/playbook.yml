@@ -1,0 +1,141 @@
+---
+- name: Déploiement production EcoRéno sur VPS Debian 13
+  hosts: vps_prod
+  become: true
+  vars_files:
+      - group_vars/vault.yml
+
+  tasks:
+    - name: Créer le répertoire d'installation /opt/ecoreno
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ app_user }}"
+        group: "{{ app_group }}"
+        mode: "0755"
+
+    - name: Cloner ou mettre à jour le dépôt Git EcoRéno
+      become: false
+      ansible.builtin.git:
+        repo: "{{ git_repo }}"
+        dest: "{{ app_dir }}"
+        version: "{{ git_branch }}"
+        force: false
+
+    - name: Déployer le fichier .env de production (droits restreints 0600)
+      ansible.builtin.template:
+        src: templates/env.j2
+        dest: "{{ app_dir }}/.env"
+        owner: "{{ app_user }}"
+        group: "{{ app_group }}"
+        mode: "0600"
+      notify: Redémarrer EcoRéno
+
+    - name: Installer les dépendances Python via uv (reproductible)
+      become: false
+      ansible.builtin.command:
+        cmd: "{{ uv_bin }} sync --frozen --no-dev"
+        chdir: "{{ app_dir }}"
+      changed_when: false
+
+    - name: Appliquer les migrations Django
+      become: false
+      ansible.builtin.command:
+        cmd: "{{ uv_bin }} run python manage.py migrate --noinput"
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Collecter les fichiers statiques (servis par WhiteNoise)
+      become: false
+      ansible.builtin.command:
+        cmd: "{{ uv_bin }} run python manage.py collectstatic --noinput"
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Charger les données de démonstration (idempotent)
+      become: false
+      ansible.builtin.command:
+        cmd: "{{ uv_bin }} run python manage.py seed_demo"
+        chdir: "{{ app_dir }}"
+      changed_when: false
+
+    - name: Créer ou mettre à jour le compte mentor Sofiyan (idempotent)
+      become: false
+      ansible.builtin.command:
+        cmd: "{{ uv_bin }} run python manage.py shell"
+        chdir: "{{ app_dir }}"
+        stdin: |
+          import os
+          from ecoreno.models import RoleUtilisateur, User
+
+          user, _ = User.objects.get_or_create(
+              email=os.environ["MENTOR_EMAIL"],
+              defaults={
+                  "nom": os.environ["MENTOR_NOM"],
+                  "role": RoleUtilisateur.ADMIN,
+                  "is_staff": True,
+                  "is_superuser": True,
+              },
+          )
+          user.nom = os.environ["MENTOR_NOM"]
+          user.role = RoleUtilisateur.ADMIN
+          user.is_staff = True
+          user.is_superuser = True
+          user.set_password(os.environ["MENTOR_PASSWORD"])
+          user.save()
+      environment:
+        MENTOR_EMAIL: "{{ mentor_email }}"
+        MENTOR_NOM: "{{ mentor_nom }}"
+        MENTOR_PASSWORD: "{{ vault_mentor_password }}"
+      no_log: true
+      changed_when: true
+
+    - name: Déployer le service systemd ecoreno.service
+      ansible.builtin.template:
+        src: templates/ecoreno.service.j2
+        dest: /etc/systemd/system/{{ app_name }}.service
+        mode: "0644"
+      notify:
+        - Recharger systemd
+        - Redémarrer EcoRéno
+
+    - name: Activer et démarrer le service EcoRéno
+      ansible.builtin.systemd:
+        name: "{{ app_name }}"
+        enabled: true
+        state: started
+        daemon_reload: true
+
+    - name: Déployer le VirtualHost Nginx pour EcoRéno
+      ansible.builtin.template:
+        src: templates/nginx_ecoreno.conf.j2
+        dest: /etc/nginx/sites-available/{{ app_name }}
+        mode: "0644"
+      notify: Recharger Nginx
+
+    - name: Activer le site Nginx (lien symbolique sites-enabled)
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/{{ app_name }}
+        dest: /etc/nginx/sites-enabled/{{ app_name }}
+        state: link
+      notify: Recharger Nginx
+
+    - name: Vérifier la syntaxe Nginx avant rechargement
+      ansible.builtin.command:
+        cmd: /usr/sbin/nginx -t
+      changed_when: false
+
+  handlers:
+    - name: Recharger systemd
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Redémarrer EcoRéno
+      ansible.builtin.systemd:
+        name: "{{ app_name }}"
+        state: restarted
+
+    - name: Recharger Nginx
+      ansible.builtin.systemd:
+        name: nginx
+        state: reloaded
